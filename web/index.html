@@ -196,7 +196,8 @@ function create(opt={}){
  const RD=new Array(4096).fill(null),WR=new Array(4096).fill(null);
  let vdd=opt.vdd||5,extFosc=opt.extFosc||4e6,floatLevel=opt.floatLevel?1:0;
  let pc=0,W=0,bsr=0,stkptr=0x1F,cycles=0,t=0,tBase=0,cBase=0,fosc=500e3,tcy=8e-6;
- let irqDirty=false,irqNow=false,wakeNow=false,sleeping=false,forceNop=0,stopFlag=null,resets=0;
+ let irqDirty=false,irqNow=false,wakeNow=false,sleeping=false,forceNop=0,stopFlag=null,resets=0,sleepT=0,sleepN=0,wdtWakes=0;
+ const setSleep=v=>{if(sleeping===v)return;sleeping=v;if(v)sleepN++;if(api.onSleep)api.onSleep(v,now())};
  let tmrAny=false,t0pre=0,t1acc=0,t2=[{pre:0,post:0},{pre:0,post:0},{pre:0,post:0}];
  let evtCyc=Infinity,adcDone=Infinity,wdtDead=Infinity,unlock=0,latch=new Uint16Array(32).fill(0x3FFF);
  const warn=new Map(),serial=[],flashLog=[];
@@ -204,7 +205,7 @@ function create(opt={}){
  /* 포트 */
  const P=[0,1,2].map(i=>({i,mask:PMASK[i],lat:0,tris:0,ansel:0,wpu:0,od:0,inlvl:0,lvl:0,rd:0,ext:new Int8Array(8).fill(-1),av:new Array(8).fill(null),key:new Array(8).fill('')}));
  const pps=new Uint8Array(24);
- const api={onPin:null,onReset:null};
+ const api={onPin:null,onReset:null,onSleep:null};
  /* GPR 구현 영역 표시 */
  for(let n=0;n<RAMB;n++)impl[((n/80|0)<<7)|(0x20+n%80)]=1;
  for(let b=0;b<32;b++){for(let f=0;f<12;f++)impl[(b<<7)|f]=1;for(let f=0x70;f<0x80;f++)impl[(b<<7)|f]=1;for(let f=0x0C;f<0x20;f++)impl[(b<<7)|f]=1}
@@ -334,12 +335,11 @@ function create(opt={}){
 
  function evalIrq(){irqDirty=false;const ic=data[11];
   const src=((ic&0x24)===0x24)||((ic&0x12)===0x12)||((ic&8)&&iocif())||((ic&0x40)&&(((RD[A.PIR1]()&data[A.PIE1])|(data[A.PIR2]&data[A.PIE2])|(data[A.PIR3]&data[A.PIE3]))!==0));
-  const any=((ic&0x24)===0x24)||((ic&0x12)===0x12)||((ic&8)&&iocif())||(((RD[A.PIR1]()&data[A.PIE1])|(data[A.PIR2]&data[A.PIE2])|(data[A.PIR3]&data[A.PIE3]))!==0);
-  wakeNow=!!any;irqNow=!!src&&!!(ic&0x80)}
+  wakeNow=!!src;irqNow=!!src&&!!(ic&0x80)}
  const SH=0xFE4;
  function doReset(kind){resets++;const ram=kind!=='por';
   for(let ea=0;ea<4096;ea++){const f=ea&0x7F;if(!ram||f<0x20||ea>=0xF80)if(!(ram&&f>=0x70))data[ea]=0}
-  pc=0;W=0;bsr=0;stkptr=0x1F;sleeping=false;forceNop=0;unlock=0;latch.fill(0x3FFF);irqNow=false;irqDirty=true;adcDone=Infinity;t0pre=0;t1acc=0;t2.forEach(s=>{s.pre=0;s.post=0});
+  pc=0;W=0;bsr=0;stkptr=0x1F;setSleep(false);forceNop=0;unlock=0;latch.fill(0x3FFF);irqNow=false;irqDirty=true;adcDone=Infinity;t0pre=0;t1acc=0;t2.forEach(s=>{s.pre=0;s.post=0});
   data[3]=kind==='wdt'?0x08:0x18;data[A.OPTION_REG]=0xFF;data[A.PCON]=kind==='por'?0x1C:kind==='wdt'?0x0D:kind==='mclr'?0x17:kind==='sw'?0x1B:0x1F;if(kind==='stack')data[A.PCON]=0x9F;
   data[A.WDTCON]=0x16;data[A.OSCCON]=0x38;data[A.PR2]=data[A.PR4]=data[A.PR6]=0xFF;data[A.PMADRH]=0x80;data[A.PMDATH]=0x3F;data[A.PMCON1]=0x80;data[A.TX1STA]=0x02;data[A.BAUD1CON]=0x40;data[A.ADCON2]=0;
   data[A.INTPPS]=0x02;data[A.T0CKIPPS]=0x02;data[A.T1CKIPPS]=0x05;data[A.RXPPS]=0x0D;data[A.CKPPS]=0x0F;pps.fill(0);
@@ -349,7 +349,7 @@ function create(opt={}){
  const ea_=f=>(f<12||f>=0x70)?f:(bsr<<7)|f;
  function step(){
   if(irqDirty)evalIrq();
-  if(sleeping){if(wakeNow){sleeping=false}else return}
+  if(sleeping){if(wakeNow){setSleep(false)}else return}
   if(irqNow){if(!push(pc))return;data[SH]=data[3];data[SH+1]=W;data[SH+2]=bsr;data[SH+3]=data[10];data[SH+4]=data[4];data[SH+5]=data[5];data[SH+6]=data[6];data[SH+7]=data[7];
    data[11]&=0x7F;irqNow=false;pc=4;cycles+=2;if(tmrAny)tick(2);api.irqCount=(api.irqCount||0)+1}
   if(forceNop){forceNop--;pc=(pc+1)&0x7FFF;cycles++;if(tmrAny)tick(1);return}
@@ -414,7 +414,7 @@ function create(opt={}){
    if(m===2)a=(a+1)&0xFFFF;else if(m===3)a=(a-1)&0xFFFF;data[n]=a&255;data[n+1]=a>>8;return 1}
   if((op&0x60)===0x20){bsr=op&31;data[8]=bsr;return 1}
   if(op===0x62){WR[A.OPTION_REG](W);return 1}
-  if(op===0x63){data[3]=(data[3]&0xE7)|0x10;wdtArm();sleeping=true;irqDirty=true;return 1}
+  if(op===0x63){if(irqDirty)evalIrq();if(wakeNow)return 1;data[3]=(data[3]&0xE7)|0x10;wdtArm();setSleep(true);return 1}
   if(op===0x64){data[3]|=0x18;wdtArm();return 1}
   if(op>=0x65&&op<=0x67){WR[A.TRISA+op-0x65](W);return 1}
   W_('op'+op,`모르는 명령어 0x${op.toString(16)} (PC 0x${((pc-1)&0x7FFF).toString(16)}) → NOP으로 처리`);return 1}
@@ -422,8 +422,8 @@ function create(opt={}){
  /* tEnd(초)까지 실행. 반환: 'time' | 'limit' */
  function run(tEnd,maxInstr=Infinity){let n=0;
   for(;;){const tn=tBase+(cycles-cBase)*tcy;if(tn>=tEnd)break;
-   if(tn>=wdtDead){W_('wdt','워치독 타이머가 넘쳐 리셋됐어요 (CLRWDT가 없거나 WDTE 설정 확인)');if(sleeping){sleeping=false;data[3]&=~0x10;wdtArm()}else{doReset('wdt');continue}}
-   if(sleeping){if(irqDirty)evalIrq();if(!wakeNow){const tw=Math.min(tEnd,wdtDead);cycles+=Math.max(1,Math.ceil((tw-tn)/tcy));continue}}
+   if(tn>=wdtDead){if(sleeping){setSleep(false);wdtWakes++;data[3]&=~0x10;wdtArm()}else{W_('wdt','워치독 타이머가 넘쳐 리셋됐어요 (CLRWDT가 없거나 WDTE 설정 확인)');doReset('wdt');continue}}
+   if(sleeping){if(irqDirty)evalIrq();if(!wakeNow){const tw=Math.min(tEnd,wdtDead),k=Math.max(1,Math.ceil((tw-tn)/tcy));cycles+=k;sleepT+=k*tcy;continue}setSleep(false)}
    /* 한 번에 여러 명령 (시간 비교를 줄여요) */
    let lim=Math.min(4096,Math.ceil((Math.min(tEnd,wdtDead)-tn)/tcy/2));if(lim<1)lim=1;const c0=cBase;
    for(let i=0;i<lim&&!sleeping&&cBase===c0;i++)step();n+=lim;if(n>=maxInstr)return 'limit'}
@@ -431,7 +431,7 @@ function create(opt={}){
  function load(hex){const h=typeof hex==='string'?parseHex(hex):hex;prog.fill(0x3FFF);cfg.fill(0x3FFF);let used=0,over=0;
   for(const [a,w] of h.words){if(a<ROM){prog[a]=w&0x3FFF;used++}else if(a>=0x8000&&a<0x8010)cfg[a-0x8000]=w&0x3FFF;else if(a<0x8000)over++}
   if(over)h.warn.push(`프로그램 메모리(${ROM}워드)를 넘는 데이터 ${over}워드는 버렸어요`);prog0.set(prog);api.hexInfo={used,warn:h.warn};doReset('por');return api.hexInfo}
- const config=()=>{const c1=cfg[7],c2=cfg[8];return {c1,c2,FOSC:FOSCN[c1&7],WDTE:['OFF','SWDTEN','NSLEEP','ON'][(c1>>3)&3],PWRTE:(c1&0x20)?'OFF':'ON',MCLRE:(c1&0x40)?'ON':'OFF',CP:(c1&0x80)?'OFF':'ON',BOREN:['OFF','SBODEN','NSLEEP','ON'][(c1>>8)&3],
+ const config=()=>{const c1=cfg[7],c2=cfg[8];return {c1,c2,FOSC:FOSCN[c1&7],WDTE:['OFF','SWDTEN','NSLEEP','ON'][(c1>>3)&3],PWRTE:(c1&0x20)?'OFF':'ON',MCLRE:(c1&0x40)?'ON':'OFF',CP:(c1&0x80)?'OFF':'ON',BOREN:['OFF','SBODEN','NSLEEP','ON'][(c1>>9)&3],
   WRT:['ALL','HALF','BOOT','OFF'][c2&3],PPS1WAY:(c2&4)?'ON':'OFF',PLLEN:(c2&0x100)?'ON':'OFF',STVREN:(c2&0x200)?'ON':'OFF',LVP:(c2&0x2000)?'ON':'OFF'}};
  install();
  Object.defineProperties(api,Object.getOwnPropertyDescriptors({device:devName,load,run,step,reset:k=>doReset(k||'mclr'),setPin,setPinVoltage,pin,config,disasm,regName,A,
@@ -440,7 +440,7 @@ function create(opt={}){
   injectRx(b){data[A.RC1REG]=b&255;data[A.PIR1]|=0x20;irqDirty=true},
   read:ea=>{const f=ea&0x7F,e=(f<12||f>=0x70)?f:ea,h=RD[e];return h?h():data[e]},
   prog,cfg,data,serial,flashLog,warn,
-  get t(){return now()},get pc(){return pc},get W(){return W},get bsr(){return bsr},get status(){return data[3]},get fosc(){return fosc},get cycles(){return cycles},get sleeping(){return sleeping},get resets(){return resets},
+  get t(){return now()},get pc(){return pc},get W(){return W},get bsr(){return bsr},get status(){return data[3]},get fosc(){return fosc},get cycles(){return cycles},get sleeping(){return sleeping},get sleepT(){return sleepT},get sleepN(){return sleepN},get wdtWakes(){return wdtWakes},get resets(){return resets},
   get stackDepth(){return stkptr>15?0:stkptr+1},set vdd(v){vdd=v},get vdd(){return vdd},set extFosc(v){extFosc=v;setClock()},set floatLevel(v){floatLevel=v?1:0},
   snap(){return {t:now(),pc,W,st:data[3],bsr,sp:stkptr>15?0:stkptr+1,ic:RD[11](),lat:P.map(p=>p.lat),tris:P.map(p=>p.tris|(p.i===0?8:0)),port:P.map(p=>p.rd),sleep:sleeping}}}));
  if(opt.hex)load(opt.hex);else doReset('por');
@@ -449,7 +449,7 @@ function create(opt={}){
 /* 입력 시간표대로 끝까지 실행. stim=[{t,pin,level|volt}] → {events[{t,pin,mode,level,fn,pwm}], snaps[], end} */
 function simulate(mcu,stim,T,o={}){const events=[],snaps=[],maxI=o.maxInstr||3e8,resetsAt=[];let lim=false;
  const sv=()=>{const s=mcu.snap();if(o.watch)s.w=o.watch.map(a=>mcu.read(a));snaps.push(s)};
- const cur={};mcu.onPin=(pin,d,t)=>{if(events.length<200000)events.push({t,pin,...d});cur[pin]=d;if(snaps.length<60000)sv()};mcu.onReset=(k,t)=>resetsAt.push({t,k});
+ const cur={};mcu.onPin=(pin,d,t)=>{if(events.length<200000)events.push({t,pin,...d});cur[pin]=d;if(snaps.length<60000)sv()};mcu.onReset=(k,t)=>resetsAt.push({t,k});const cpu=[{t:0,pin:'CPU',mode:'cpu',level:1}];mcu.onSleep=(v,t)=>{if(cpu.length<100000)cpu.push({t,pin:'CPU',mode:'cpu',level:v?0:1})};
  mcu.reset('por');resetsAt.length=0;mcu.warn.clear();
  const q=stim.slice().sort((a,b)=>a.t-b.t);let i=0,used=0;const dtS=T/400;let nextS=0;
  const apply=s=>{if(s.reset)mcu.reset('mclr');else if(s.volt!==undefined)mcu.setPinVoltage(s.pin,s.volt);else if(s.rx!==undefined)mcu.injectRx(s.rx);else mcu.setPin(s.pin,s.level)};
@@ -457,7 +457,7 @@ function simulate(mcu,stim,T,o={}){const events=[],snaps=[],maxI=o.maxInstr||3e8
  while(mcu.t<T){let tn=Math.min(T,nextS);if(i<q.length&&q[i].t<tn)tn=q[i].t;const c0=mcu.cycles;
   const r=mcu.run(tn,Math.max(1,maxI-used));used+=(mcu.cycles-c0)/1.3;if(r==='limit'||used>=maxI){lim=true;break}
   while(i<q.length&&q[i].t<=mcu.t)apply(q[i++]);if(mcu.t>=nextS){sv();nextS+=dtS}}
- sv();mcu.onPin=null;mcu.onReset=null;return {events,snaps,end:mcu.t,limit:lim,resets:resetsAt}}
+ sv();mcu.onPin=null;mcu.onReset=null;mcu.onSleep=null;return {events,snaps,cpu,end:mcu.t,limit:lim,resets:resetsAt}}
 return {create,parseHex,disasm,simulate,DEVS,ANCH,SFR}})();
 /*PICEMU-END*/
 </script>
@@ -1283,12 +1283,12 @@ function hxApply(t){if(t.id==='hx_ex'){if(t.value==='demo'){$('hx_pins').value='
 function hxRun(p){const mcu=PIC16F1.create({device:p.dev,vdd:p.vdd,extFosc:p.fx}),info=mcu.load(HX.hex),ps=hxPins(p.pins),watch=hxWatch(p.watch);
  for(const s of ps.stim)if(s.pin&&!mcu.pins().includes(s.pin))ps.errs.push(`${p.dev}에는 ${s.pin} 핀이 없어요`);
  const stim=ps.stim.filter(s=>!s.pin||mcu.pins().includes(s.pin)),t0=performance.now(),r=PIC16F1.simulate(mcu,stim,p.T,{maxInstr:3e8,watch:watch.map(w=>w.a)}),ms=performance.now()-t0;
- const segs={};r.events.forEach(e=>(segs[e.pin]=segs[e.pin]||[]).push(e));
+ const segs={};r.events.forEach(e=>(segs[e.pin]=segs[e.pin]||[]).push(e));if(r.cpu.length>1)segs.CPU=r.cpu;
  const rows=ps.order.filter(pn=>segs[pn]);mcu.pins().forEach(pn=>{if(rows.includes(pn)||!segs[pn])return;if(segs[pn].some(e=>e.mode==='out'||e.mode==='od'))rows.push(pn)});
- return {mcu,info,ps,watch,r,segs,rows,ms,T:r.end}}
+ if(segs.CPU)rows.push('CPU');return {mcu,info,ps,watch,r,segs,rows,ms,T:r.end}}
 const hxAt=(a,t)=>{let lo=0,hi=a.length-1,k=0;while(lo<=hi){const m=(lo+hi)>>1;if(a[m].t<=t){k=m;lo=m+1}else hi=m-1}return a[k]};
-const hxLv=e=>e.pwm?`PWM ${(e.pwm.duty*100).toFixed(1)}% · ${si(e.pwm.freq,'Hz')}`:e.mode==='an'?'아날로그':e.level?'HIGH':'LOW';
-const hxMd=e=>e.mode==='out'?'출력'+(e.fn?` (${e.fn})`:''):e.mode==='od'?'출력 (오픈 드레인)':e.mode==='an'?'아날로그 입력':e.fn==='WPU'?(e.float?'입력 · 풀업으로 HIGH':'입력 (풀업 켜짐)'):e.float?'입력 · 떠 있음':'입력';
+const hxLv=e=>e.mode==='cpu'?(e.level?'동작':'SLEEP'):e.pwm?`PWM ${(e.pwm.duty*100).toFixed(1)}% · ${si(e.pwm.freq,'Hz')}`:e.mode==='an'?'아날로그':e.level?'HIGH':'LOW';
+const hxMd=e=>e.mode==='cpu'?'CPU 상태 (위 = 동작, 아래 = SLEEP)':e.mode==='out'?'출력'+(e.fn?` (${e.fn})`:''):e.mode==='od'?'출력 (오픈 드레인)':e.mode==='an'?'아날로그 입력':e.fn==='WPU'?(e.float?'입력 · 풀업으로 HIGH':'입력 (풀업 켜짐)'):e.float?'입력 · 떠 있음':'입력';
 function hxView(){const S=HX.sim,t=HX.cur,nm=S.ps.names,sn=hxAt(S.r.snaps,t),h2=v=>'0x'+v.toString(16).toUpperCase().padStart(2,'0'),b8=v=>v.toString(2).padStart(8,'0');
  const rows=S.rows.map(pn=>{const e=hxAt(S.segs[pn],t);return `<tr><td><b>${pn}</b></td><td>${esc(nm[pn]||'')}</td><td>${hxMd(e)}</td><td style="color:${e.mode==='an'||e.float?'var(--mute)':e.level?'var(--good)':'var(--ink)'};font-weight:600">${hxLv(e)}</td></tr>`}).join('');
  const st=sn.st,pcs=h2(sn.pc).replace('0x','0x0').slice(-5);
@@ -1302,7 +1302,7 @@ function drawHX(){const el=$('hxchart');if(!el||!HX.sim)return;const S=HX.sim,W=
  S.rows.forEach((pn,i)=>{const yb=T0+i*rh+rh-7,yh=yb-19,ym=(yb+yh)/2,a=S.segs[pn],d={o:'',i:'',z:''};let pw='',py=null,pk='',lastX=-9,n=0;
   o+=`<text x="4" y="${ym+1}" style="fill:var(--ink);font-weight:600">${pn}</text>${nm[pn]?`<text x="${W<520?4:44}" y="${W<520?ym+13:ym+1}" style="font-size:${W<520?11:13}px">${esc(nm[pn]).slice(0,W<520?10:12)}</text>`:''}<line x1="${L}" x2="${W-R}" y1="${yb+7}" y2="${yb+7}" stroke="var(--line)" stroke-dasharray="1 5"/>`;
   for(let k=0;k<a.length;k++){const e=a[k],ta=Math.max(e.t,v0),tb=Math.min(k+1<a.length?a[k+1].t:S.T,v1);if(tb<v0||ta>v1||tb<ta)continue;
-   const z=e.mode==='an'||(e.float&&e.mode==='in'),key=z?'z':(e.mode==='in'?'i':'o'),y=e.pwm||z?ym:e.level?yh:yb,x0=X(ta),x1=X(tb);
+   const z=e.mode==='an'||(e.float&&e.mode==='in'),key=z?'z':(e.mode==='in'||e.mode==='cpu'?'i':'o'),y=e.pwm||z?ym:e.level?yh:yb,x0=X(ta),x1=X(tb);
    if(e.pwm){pw+=`<rect x="${x0.toFixed(1)}" y="${yh}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${yb-yh}" fill="color-mix(in srgb,var(--cu) 28%,transparent)" stroke="var(--cu)"/>`+(x1-x0>70?`<text x="${((x0+x1)/2).toFixed(1)}" y="${ym+4}" text-anchor="middle" style="fill:var(--ink)">PWM ${(e.pwm.duty*100).toFixed(0)}%</text>`:'');py=null;continue}
    if(x1-x0<0.4&&x0-lastX<0.6&&py!==null){n++;continue}
    if(py!==null&&py!==y&&e.t>=v0)d[key]+=`M${x0.toFixed(1)},${py}V${y}`;d[key]+=`M${x0.toFixed(1)},${y}H${x1.toFixed(1)}`;if(x1-x0<0.4&&py!==null&&py!==y)d[key]+=`M${x0.toFixed(1)},${yh}V${yb}`;py=y;lastX=x0}
@@ -1330,14 +1330,14 @@ T.hex={title:'PIC HEX 실행',wide:true,
 <li>출력 핀은 이름만: <code>RC0 LED</code></li>
 <li>리셋(MCLR) 누르기: <code>RESET: 5s</code>. 플래시에 쓴 값은 리셋 뒤에도 남아요</li>
 <li><code>#</code> 뒤는 메모예요</li></ul></details>
-<h3 class="sub">시뮬레이션</h3>${field('hx_T','시뮬레이션 시간','s',2,'s','길수록 계산이 오래 걸려요 (4 MHz에서 10초 ≈ 명령 1000만 개)')}${field('hx_vdd','VDD','V',5,'V')}${field('hx_fx','외부 클럭 (쓰는 경우만)','MZ',4,'MHz','CONFIG가 크리스털/외부 클럭일 때만 써요. 내부 발진기는 OSCCON대로 자동')}
+<h3 class="sub">시뮬레이션</h3>${field('hx_T','시뮬레이션 시간','s',2,'s','길수록 계산이 오래 걸려요 (4 MHz에서 10초 ≈ 명령 1000만 개)')}${field('hx_vdd','VDD','V',5,'V')}${field('hx_ir','동작 중 전류 (평균 전류 계산용)','A',0.5,'mA','칩 데이터시트의 IDD 값 (PIC16F1708, 내부 4 MHz면 대략 0.5 mA)')}${field('hx_is','SLEEP 중 전류','A',1,'µA','데이터시트의 IPD 값에 워치독 등 켜 둔 기능을 더해요. 핀으로 나가는 전류는 따로예요')}${field('hx_fx','외부 클럭 (쓰는 경우만)','MZ',4,'MHz','CONFIG가 크리스털/외부 클럭일 때만 써요. 내부 발진기는 OSCCON대로 자동')}
 <div class="f"><label for="hx_watch">RAM 감시 (선택)</label><input id="hx_watch" class="sel" spellcheck="false" placeholder="0x70=상태, 0x20"><small>주소=이름, 쉼표로. 주소는 MPLAB의 .map 파일에서 찾아요</small></div>`,
  explain:`<p><b>PIC HEX 실행</b>이에요. MPLAB에서 빌드한 <code>.hex</code>를 그대로 넣으면 PIC16F1708의 명령어를 하나씩 실행해요. 실제 칩에 굽는 것과 같은 파일이라, 코드를 고치지 않고 동작을 미리 볼 수 있어요.</p><p>입력 핀이 언제 바뀌는지 시간표에 적으면, 출력 핀이 어떻게 움직이는지 타이밍도로 보여 줘요. 그림을 누르거나 시간 막대를 움직이면 그 순간의 핀과 레지스터를 볼 수 있어요.</p>`,
  tips:`<p>흉내 내는 것: 명령어 49개 전부, 16단 스택, 인터럽트(섀도 레지스터 포함), 포트(TRIS·LAT·ANSEL·WPU·ODCON), 핀 변화 인터럽트(IOC), INT 핀, 타이머0·1·2·4·6, 내부 발진기 주파수(OSCCON), ADC, 플래시 자기 쓰기(PMCON), 워치독, SLEEP, UART 송신, PWM(듀티와 주파수 표시), 설정 워드.</p><p>흉내 내지 않는 것: I²C·SPI, 비교기, DAC, OPAMP, CLC, COG, 타이머1 게이트, UART 수신 타이밍. 이런 레지스터에 쓰면 결과 위에 알려 줘요.</p><p>시간은 명령어 사이클(4 ÷ Fosc) 단위로 정확해요. 내부 발진기의 실제 오차(±수 %)와 핀의 전압·전류는 여기서 따지지 않아요. 전류와 전압은 가상 MCU 탭이나 회로 편집기에서 보세요.</p><p>C 코드를 바로 돌려 보고 싶으면 가상 MCU 탭을 쓰세요. 구조체, 포인터, 인터럽트가 있는 코드는 MPLAB에서 빌드한 HEX를 여기에 넣으면 돼요.</p>`,
  run(){const tx=$('hx_txt').value.trim();if(tx&&tx!==HX.txt){HX.txt=tx;hxSet(tx,'붙여 넣은 HEX')}
   if(!HX.hex)return {out:head('PIC HEX 실행','—','HEX 파일을 열거나 예제를 골라 주세요','bad'),steps:['왼쪽에서 <b>HEX 파일 열기</b>를 누르거나, 예제를 골라 주세요.','MPLAB X에서는 빌드(망치 아이콘) 뒤 프로젝트 폴더의 <code>dist/default/production/*.hex</code>에 있어요.']};
   if(!$('hx_pins').value.trim()){HX.tpl=hxTemplate($('hx_dev').value);$('hx_pins').value=HX.tpl}
-  const p={dev:$('hx_dev').value,vdd:g('hx_vdd'),fx:g('hx_fx'),T:g('hx_T'),pins:$('hx_pins').value,watch:$('hx_watch').value};
+  const cur={ir:g('hx_ir'),is:g('hx_is')};const p={dev:$('hx_dev').value,vdd:g('hx_vdd'),fx:g('hx_fx'),T:g('hx_T'),pins:$('hx_pins').value,watch:$('hx_watch').value};
   if(!(p.vdd>0&&p.T>0&&p.fx>0&&p.T<=600))return {out:head('PIC HEX 실행','—','시간(600초 이하), VDD, 클럭을 확인해 주세요','bad'),steps:[]};
   const key=JSON.stringify(p)+HX.hex.length+HX.name;
   if(HX.key!==key){HX.key=key;try{HX.sim=hxRun(p);HX.err=null;const S=HX.sim;if(!(HX.v1<=S.T&&HX.v1>HX.v0)||HX.Tp!==S.T){HX.v0=0;HX.v1=S.T;HX.cur=S.T}if(HX.cur>S.T||HX.fresh){HX.cur=S.T;HX.fresh=false}HX.Tp=S.T}catch(e){HX.sim=null;HX.err=e}hxSave()}
@@ -1355,6 +1355,7 @@ T.hex={title:'PIC HEX 실행',wide:true,
   const st=[`HEX: 프로그램 ${S.info.used}워드 / ${m.prog.length}워드 (${(S.info.used/m.prog.length*100).toFixed(1)}%)`,
    `설정 워드: 발진기 <code>${cf.FOSC}</code>, 워치독 <code>${cf.WDTE}</code>, MCLR <code>${cf.MCLRE}</code>, 스택 넘침 리셋 <code>${cf.STVREN}</code>, 플래시 쓰기 보호 <code>${cf.WRT}</code>, LVP <code>${cf.LVP}</code>`,
    `끝날 때 클럭 <code>${si(m.fosc,'Hz')}</code> → 명령어 사이클 1개 = <code>${si(4/m.fosc,'s')}</code>. ${m.sleeping?'마지막에 SLEEP 상태였어요.':''} 실행한 사이클 ${m.cycles.toLocaleString()}개 (계산 ${Math.round(S.ms)} ms)`];
+  {const sl=m.sleepT,aw=Math.max(0,S.T-sl),avg=(aw*cur.ir+sl*cur.is)/S.T;if(cur.ir>=0&&cur.is>=0)st.push(`CPU가 깨어 있던 시간 <code>${si(+aw.toPrecision(4),'s')}</code>, SLEEP 시간 <code>${si(+sl.toPrecision(4),'s')}</code> (${(sl/S.T*100).toFixed(1)}%)${m.sleepN?`, 잠든 횟수 ${m.sleepN}번 (워치독이 깨운 횟수 ${m.wdtWakes}번)`:''} → 칩 평균 전류 ≈ (${si(aw,'s')} × ${si(cur.ir,'A')} + ${si(sl,'s')} × ${si(cur.is,'A')}) ÷ ${si(S.T,'s')} = <code>${si(+avg.toPrecision(3),'A')}</code>. 풀업과 출력 핀으로 흐르는 전류는 빼고 계산한 값이에요`)}
   if(outEv.length){st.push('출력 핀 변화 (누르면 그 시점으로 가요):');const pv={};S.rows.forEach(pn=>pv[pn]=S.segs[pn][0]);
    outEv.slice(0,80).forEach(e=>st.push(`<button class="btn" type="button" data-hxt="${e.t}" style="min-height:0;padding:2px 10px;font:500 14px 'IBM Plex Mono',monospace">${si(+e.t.toPrecision(7),'s',5)}</button> <b>${e.pin}</b>${nm[e.pin]?' '+esc(nm[e.pin]):''} → ${hxLv(e)}`));if(outEv.length>80)st.push(`… 외 ${outEv.length-80}번`)}
   else st.push('출력 핀이 시뮬레이션 동안 바뀌지 않았어요. 입력 시간표나 시뮬레이션 시간을 확인해 주세요.');

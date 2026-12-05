@@ -291,6 +291,32 @@ test('스택 넘침 리셋 (STVREN) / ADC / EUSART 송신', () => {
   ok(m.serial.map(s => String.fromCharCode(s.b)).join('') === 'OK', 'UART 출력');
 });
 
+test('SLEEP: 워치독 깨움, IOC 깨움, 표시가 이미 서 있으면 잠들지 않음', () => {
+  const { m } = mk(`
+    banksel ANSELC
+    clrf ANSELC
+    banksel IOCCP
+    movlw 0x10
+    movwf IOCCP
+    movwf IOCCN
+    bsf INTCON,3              ; IOCIE (GIE는 0: 깨어나기만 하고 ISR로 가지 않음)
+  loop: sleep
+    nop
+    incf 0x70,f               ; 깨어난 횟수
+    banksel IOCCF
+    movf IOCCF,w
+    iorwf 0x71,f              ; 어떤 핀이 깨웠는지
+    clrf IOCCF
+    clrwdt
+    goto loop`, { 0x8007: 0x3FFC, 0x8008: 0x3FFF });   // WDTE = ON (약 2초)
+  m.setPin('RC4', 0); m.run(5);
+  ok(m.data[0x70] === 2 && m.resets === 1, '워치독은 2초마다 깨우기만 함: ' + m.data[0x70] + ' / 리셋 ' + m.resets);
+  near(m.sleepT, 5, 0.01, 'SLEEP 시간(s)'); ok(m.sleeping, '다시 잠듦');
+  m.setPin('RC4', 1); m.run(5.001);
+  ok(m.data[0x70] === 3 && m.data[0x71] === 0x10, 'RC4 상승으로 깨어남');
+  m.run(5.5); m.setPin('RC4', 0); m.run(5.5001); ok(m.data[0x70] === 4, '하강으로도 깨어남');
+});
+
 test('HEX 읽기 오류 처리', () => {
   let e = null; try { PIC.parseHex(':020000040000FA\n:0400000001020304F1\n:00000001FF'); } catch (x) { e = x; } ok(e && /체크섬/.test(e.message), '체크섬 오류 감지');
   e = null; try { PIC.parseHex('hello'); } catch (x) { e = x; } ok(e, 'HEX 아님 감지');
