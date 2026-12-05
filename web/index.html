@@ -97,14 +97,14 @@ main{padding-block:28px 48px}
 @media (max-width:860px){.fig .card{position:static}.grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"fig" "ctl" "info"}.steps{grid-template-columns:minmax(0,1fr)}.traces{display:none}}
 @media (max-width:560px){.tabs{display:grid;grid-template-columns:1fr 1fr;padding-bottom:12px}.tabs button{border-radius:10px}.rcard{grid-template-columns:minmax(0,1fr)}.sch .nm{font-size:17px}.sch .vl{font-size:19px}.card{padding:16px}.fig .card{padding:16px}}
 /* 회로 편집기 */
-.grid.edg{grid-template-columns:minmax(0,300px) minmax(0,1fr)}
+@media (min-width:861px){.grid.edg{grid-template-columns:minmax(0,300px) minmax(0,1fr)}}
 .edbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.edbar .btn,.edbt .btn{min-height:40px;padding:7px 12px}.edbar .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .edt{font-size:14px;color:var(--mute);margin:0 4px;white-space:nowrap;min-width:8.2em}.edt b{font:600 14px "IBM Plex Mono",monospace;color:var(--ink)}.edsp{flex:1}
 .edpal{margin:10px 0 8px}.edrow{display:flex;flex-wrap:wrap;gap:6px}
-.edc{font:inherit;font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px;white-space:nowrap}.edc:hover{border-color:var(--ink)}.edc.on{background:var(--cu);border-color:var(--cu);color:#fff}
+.edc{flex:none;font:inherit;font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px;white-space:nowrap}.edc:hover{border-color:var(--ink)}.edc.on{background:var(--cu);border-color:var(--cu);color:#fff}
 .edlib{margin-top:8px;font-size:14px}.edlib summary{cursor:pointer;font-weight:500;color:var(--mute);padding:4px 0}.edlb{font-size:13px;color:var(--mute);margin:8px 0 4px}
 .edwrap{height:clamp(340px,62vh,640px);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
-.edwrap canvas{display:block;width:100%;height:100%;touch-action:none;outline:none;user-select:none;-webkit-user-select:none}.edwrap canvas:focus-visible{outline:3px solid var(--cu);outline-offset:-3px}
+.edwrap canvas{display:block;width:100%;height:100%;touch-action:none;outline:none;user-select:none;-webkit-user-select:none}.edwrap:focus-within{border-color:var(--cu)}
 .edmsg{font-size:14px;color:var(--mute);margin:8px 2px;min-height:1.5em}
 .edinsp:not(:empty){border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px;margin-bottom:10px}
 .edih{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:10px;font-size:14px;color:var(--mute)}.edih b{font-size:17px;color:var(--ink)}.edlv{flex-basis:100%;font:500 14px/1.6 "IBM Plex Mono",monospace;color:var(--ink)}.edlv b{color:var(--good)}
@@ -1276,7 +1276,7 @@ function up(e){ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;retu
  case 'pan':if(a.tap&&selId){selId=0;insp()}break;
  case 'place':placeAt(a.a,a.b);break;
  case 'wire':if(a.b&&(a.b[0]!==a.a[0]||a.b[1]!==a.a[1]))mutate(()=>addWire(a.a,a.b));else if(a.fromSel){const p=a.tapPart;if(p){if(p.id===selId){if(!toggle(p)){}}else{selId=p.id;insp()}}else if(selId){selId=0;insp()}}break;
- case 'handle':if(a.moved){undo.push(a.o);redo=[];changed(false)}break;
+ case 'handle':if(a.moved){undo.push(a.o);redo=[];changed(false)}else toggle(a.p);break;
  case 'move':if(a.moved){undo.push(a.u);redo=[];changed(false)}else if(a.was)toggle(a.p);break}}
 function zoomAt(px,py,f){const z=Math.max(2.5,Math.min(40,view.z*f)),k=z/view.z;view.ox=px-(px-view.ox)*k;view.oy=py-(py-view.oy)*k;view.z=z}
 function fit(){if(!cv)return;const W=cv.clientWidth||600,H=cv.clientHeight||400;if(!S.parts.length){view={z:11,ox:30,oy:30};return}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of S.parts)for(const t of terms(p).concat([[p.x1,p.y1],[p.x2,p.y2]])){x0=Math.min(x0,t[0]);y0=Math.min(y0,t[1]);x1=Math.max(x1,t[0]);y1=Math.max(y1,t[1])}
