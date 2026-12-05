@@ -116,6 +116,7 @@ main{padding-block:28px 48px}
       <button role="tab" data-t="my">내 회로</button>
       <button role="tab" data-t="parts">부품 선정</button>
       <button role="tab" data-t="mcu">가상 MCU</button>
+      <button role="tab" data-t="hex">PIC HEX 실행</button>
     </nav>
   </div>
 </header>
@@ -129,6 +130,337 @@ main{padding-block:28px 48px}
   </div>
 </main>
 
+<script>
+/*PICEMU-BEGIN  PIC16F170x 명령어 단위 에뮬레이터 (enhanced mid-range 코어). tools/test-pic.mjs가 이 블록을 꺼내 검사해요 */
+const PIC16F1=(()=>{
+const DEVS={'16F1708':{rom:4096,ram:512,ports:[0x3F,0xF0,0xFF],devid:0x3042},'16F1704':{rom:4096,ram:512,ports:[0x3F,0,0x3F],devid:0x3043},
+ '16F1705':{rom:8192,ram:1024,ports:[0x3F,0,0x3F],devid:0x3055},'16F1709':{rom:8192,ram:1024,ports:[0x3F,0xF0,0xFF],devid:0x3054}};
+/* SFR 이름 (주소 = 뱅크*128 + 오프셋) */
+const SFR={};
+const core=['INDF0','INDF1','PCL','STATUS','FSR0L','FSR0H','FSR1L','FSR1H','BSR','WREG','PCLATH','INTCON'];
+const def=(base,str)=>str.split(',').forEach(s=>{const [n,a]=s.split('=');SFR[base+parseInt(a,16)]=n});
+def(0x000,'PORTA=0C,PORTB=0D,PORTC=0E,PIR1=11,PIR2=12,PIR3=13,TMR0=15,TMR1L=16,TMR1H=17,T1CON=18,T1GCON=19,TMR2=1A,PR2=1B,T2CON=1C');
+def(0x080,'TRISA=0C,TRISB=0D,TRISC=0E,PIE1=11,PIE2=12,PIE3=13,OPTION_REG=15,PCON=16,WDTCON=17,OSCTUNE=18,OSCCON=19,OSCSTAT=1A,ADRESL=1B,ADRESH=1C,ADCON0=1D,ADCON1=1E,ADCON2=1F');
+def(0x100,'LATA=0C,LATB=0D,LATC=0E,CM1CON0=11,CM1CON1=12,CM2CON0=13,CM2CON1=14,CMOUT=15,BORCON=16,FVRCON=17,DAC1CON0=18,DAC1CON1=19,DAC2CON0=1A,DAC2REF=1B,ZCD1CON=1C');
+def(0x180,'ANSELA=0C,ANSELB=0D,ANSELC=0E,PMADRL=11,PMADRH=12,PMDATL=13,PMDATH=14,PMCON1=15,PMCON2=16,VREGCON=17,RC1REG=19,TX1REG=1A,SP1BRGL=1B,SP1BRGH=1C,RC1STA=1D,TX1STA=1E,BAUD1CON=1F');
+def(0x200,'WPUA=0C,WPUB=0D,WPUC=0E,SSP1BUF=11,SSP1ADD=12,SSP1MSK=13,SSP1STAT=14,SSP1CON1=15,SSP1CON2=16,SSP1CON3=17');
+def(0x280,'ODCONA=0C,ODCONB=0D,ODCONC=0E,CCPR1L=11,CCPR1H=12,CCP1CON=13,CCPR2L=18,CCPR2H=19,CCP2CON=1A,CCPTMRS=1E');
+def(0x300,'SLRCONA=0C,SLRCONB=0D,SLRCONC=0E');
+def(0x380,'INLVLA=0C,INLVLB=0D,INLVLC=0E,IOCAP=11,IOCAN=12,IOCAF=13,IOCBP=14,IOCBN=15,IOCBF=16,IOCCP=17,IOCCN=18,IOCCF=19');
+def(0x400,'TMR4=15,PR4=16,T4CON=17,TMR6=1C,PR6=1D,T6CON=1E');
+def(0x600,'PWM3DCL=17,PWM3DCH=18,PWM3CON=19,PWM4DCL=1A,PWM4DCH=1B,PWM4CON=1C');
+def(0xE00,'PPSLOCK=0F,INTPPS=10,T0CKIPPS=11,T1CKIPPS=12,T1GPPS=13,CCP1PPS=14,CCP2PPS=15,RXPPS=24,CKPPS=25');
+def(0xF80,'STATUS_SHAD=64,WREG_SHAD=65,BSR_SHAD=66,PCLATH_SHAD=67,FSR0L_SHAD=68,FSR0H_SHAD=69,FSR1L_SHAD=6A,FSR1H_SHAD=6B,STKPTR=6D,TOSL=6E,TOSH=6F');
+const A={};for(const k in SFR)A[SFR[k]]=+k;core.forEach((n,i)=>A[n]=i);
+const regName=ea=>{const f=ea&0x7F;if(f<12)return core[f];return SFR[ea]||(/^(0xE9|0xEA)/i.test('0x'+ea.toString(16))&&ea>=0xE90&&ea<=0xEA7?`R${'ABC'[(ea-0xE90)>>3]}${(ea-0xE90)&7}PPS`:'0x'+ea.toString(16).toUpperCase().padStart(3,'0'))};
+const PPSOUT={0x04:'CLC1',0x05:'CLC2',0x06:'CLC3',0x08:'COG1A',0x09:'COG1B',0x0A:'COG1C',0x0B:'COG1D',0x0C:'CCP1',0x0D:'CCP2',0x0E:'PWM3',0x0F:'PWM4',0x10:'SCK',0x11:'SDA',0x12:'SDO',0x14:'TX',0x15:'DT',0x16:'C1OUT',0x17:'C2OUT'};
+const ANCH=['A0','A1','A2','A4','C0','C1','C2','C3','C6','C7','B4','B5'];
+const IRCF=[31e3,31e3,31.25e3,31.25e3,62.5e3,125e3,250e3,500e3,125e3,250e3,500e3,1e6,2e6,4e6,8e6,16e6];
+const FOSCN=['LP','XT','HS','EXTRC','INTOSC','ECL','ECM','ECH'];
+
+/* Intel HEX → {words:Map(워드주소→값), n, warn[]} */
+function parseHex(text){const words=new Map(),warn=[];let base=0,n=0,lines=0,eof=false;
+ for(const raw of String(text).split(/\r?\n/)){const ln=raw.trim();if(!ln)continue;if(ln[0]!==':')throw new Error('HEX 파일이 아니에요 (줄이 : 로 시작하지 않아요)');
+  const b=[];for(let i=1;i+1<ln.length;i+=2){const v=parseInt(ln.substr(i,2),16);if(isNaN(v))throw new Error('HEX 줄에 16진수가 아닌 글자가 있어요');b.push(v)}
+  if(b.length<5||b.length!==b[0]+5)throw new Error(`HEX ${lines+1}번째 줄 길이가 맞지 않아요`);
+  if(b.reduce((s,x)=>s+x,0)&0xFF)throw new Error(`HEX ${lines+1}번째 줄 체크섬이 틀려요`);
+  lines++;const len=b[0],addr=(b[1]<<8)|b[2],typ=b[3];
+  if(typ===0){for(let i=0;i+1<len;i+=2){const a=base+addr+i,w=b[4+i]|(b[5+i]<<8);words.set(a>>1,w);n++}}
+  else if(typ===1){eof=true;break}else if(typ===4)base=((b[4]<<8)|b[5])*65536;else if(typ===2)base=((b[4]<<8)|b[5])*16}
+ if(!n)throw new Error('HEX에 데이터가 없어요');if(!eof)warn.push('HEX 끝 표시(:00000001FF)가 없어요');
+ let big=0;for(const [a,w] of words)if(a<0x8000&&w>0x3FFF)big++;
+ if(big>n/8)throw new Error('14비트 PIC16F1xxx용 HEX가 아닌 것 같아요 (PIC18이나 다른 칩 HEX는 아직 안 돼요)');
+ return {words,n,warn}}
+
+function disasm(op,pc){const f=op&0x7F,d=op&0x80?'F':'W',b=(op>>7)&7,k=op&0xFF,h=x=>'0x'+x.toString(16).toUpperCase();
+ const fn=f<12?core[f]:h(f),hi=op>>12;
+ if(hi===0){const s=(op>>8)&15;
+  if(s===0){if(op&0x80)return 'MOVWF '+fn;if(op===0)return 'NOP';if(op===1)return 'RESET';if(op===8)return 'RETURN';if(op===9)return 'RETFIE';if(op===10)return 'CALLW';if(op===11)return 'BRW';
+   if((op&0x78)===0x10||(op&0x78)===0x18){const n=(op>>2)&1,m=op&3;return (op&8?'MOVWI ':'MOVIW ')+['++FSR'+n,'--FSR'+n,'FSR'+n+'++','FSR'+n+'--'][m]}
+   if((op&0x60)===0x20)return 'MOVLB '+(op&31);if(op===0x62)return 'OPTION';if(op===0x63)return 'SLEEP';if(op===0x64)return 'CLRWDT';if(op>=0x65&&op<=0x67)return 'TRIS '+(op&7);return 'NOP?'}
+  if(s===1)return op&0x80?'CLRF '+fn:'CLRW';
+  return ['','','SUBWF','DECF','IORWF','ANDWF','XORWF','ADDWF','MOVF','COMF','INCF','DECFSZ','RRF','RLF','SWAPF','INCFSZ'][s]+' '+fn+','+d}
+ if(hi===1)return ['BCF','BSF','BTFSC','BTFSS'][(op>>10)&3]+' '+fn+','+b;
+ if(hi===2)return (op&0x800?'GOTO ':'CALL ')+h(op&0x7FF);
+ const s=(op>>8)&0x3F;
+ if(s===0x30)return 'MOVLW '+h(k);if(s===0x31)return op&0x80?'MOVLP '+h(op&0x7F):`ADDFSR ${(op>>6)&1},${((op&0x3F)^0x20)-0x20}`;
+ if(s===0x32||s===0x33)return 'BRA '+h((pc+1+(((op&0x1FF)^0x100)-0x100))&0x7FFF);
+ if(s===0x3F)return (op&0x80?'MOVWI ':'MOVIW ')+(((op&0x3F)^0x20)-0x20)+`[FSR${(op>>6)&1}]`;
+ if(s>=0x34){const nm=['RETLW','LSLF','LSRF','ASRF','IORLW','ANDLW','XORLW','SUBWFB','SUBLW','ADDWFC','ADDLW'][s-0x34];return [1,2,3,7,9].includes(s-0x34)?nm+' '+fn+','+d:nm+' '+h(k)}
+ return '?'}
+
+function create(opt={}){
+ const devName=opt.device||'16F1708',dev=DEVS[devName];if(!dev)throw new Error('지원하지 않는 칩: '+devName);
+ const ROM=dev.rom,PM=ROM-1,RAMB=dev.ram,PMASK=dev.ports;
+ const prog=new Uint16Array(ROM),prog0=new Uint16Array(ROM),cfg=new Uint16Array(16).fill(0x3FFF),data=new Uint8Array(4096),impl=new Uint8Array(4096),stack=new Uint16Array(16);
+ const RD=new Array(4096).fill(null),WR=new Array(4096).fill(null);
+ let vdd=opt.vdd||5,extFosc=opt.extFosc||4e6,floatLevel=opt.floatLevel?1:0;
+ let pc=0,W=0,bsr=0,stkptr=0x1F,cycles=0,t=0,tBase=0,cBase=0,fosc=500e3,tcy=8e-6;
+ let irqDirty=false,irqNow=false,wakeNow=false,sleeping=false,forceNop=0,stopFlag=null,resets=0;
+ let tmrAny=false,t0pre=0,t1acc=0,t2=[{pre:0,post:0},{pre:0,post:0},{pre:0,post:0}];
+ let evtCyc=Infinity,adcDone=Infinity,wdtDead=Infinity,unlock=0,latch=new Uint16Array(32).fill(0x3FFF);
+ const warn=new Map(),serial=[],flashLog=[];
+ const W_=(k,m)=>{if(!warn.has(k))warn.set(k,{t,m,pc})};
+ /* 포트 */
+ const P=[0,1,2].map(i=>({i,mask:PMASK[i],lat:0,tris:0,ansel:0,wpu:0,od:0,inlvl:0,lvl:0,rd:0,ext:new Int8Array(8).fill(-1),av:new Array(8).fill(null),key:new Array(8).fill('')}));
+ const pps=new Uint8Array(24);
+ const api={onPin:null,onReset:null};
+ /* GPR 구현 영역 표시 */
+ for(let n=0;n<RAMB;n++)impl[((n/80|0)<<7)|(0x20+n%80)]=1;
+ for(let b=0;b<32;b++){for(let f=0;f<12;f++)impl[(b<<7)|f]=1;for(let f=0x70;f<0x80;f++)impl[(b<<7)|f]=1;for(let f=0x0C;f<0x20;f++)impl[(b<<7)|f]=1}
+ for(let ea=0xF80;ea<0x1000;ea++)impl[ea]=1;
+
+ const setClock=()=>{const c1=cfg[7],c2=cfg[8],fo=c1&7,osc=data[A.OSCCON],scs=osc&3,ir=(osc>>3)&15;let f;
+  if(scs>=2||(scs===0&&fo===4)){f=IRCF[ir];if(ir===14&&scs===0&&((osc&0x80)||(c2&0x100)))f=32e6}
+  else if(scs===1)f=32768;else f=extFosc;
+  t=tBase+(cycles-cBase)*tcy;tBase=t;cBase=cycles;fosc=f;tcy=4/f;
+  let st=0;const intr=scs>=2||fo===4;if(intr){if(ir>=8||ir===3)st|=0x19;else if(ir>=2)st|=0x04;else st|=0x02;if(f===32e6)st|=0x40}else st|=0x20;data[A.OSCSTAT]=st|0x02};
+ const now=()=>tBase+(cycles-cBase)*tcy;
+
+ /* ---- 핀 ---- */
+ const pwmInfo=src=>{ /* CCP1, CCP2, PWM3, PWM4 → {duty,freq} 또는 null */
+  let dc,on,ts;const tm=data[A.CCPTMRS];
+  if(src===0x0C||src===0x0D){const c=src===0x0C?A.CCP1CON:A.CCP2CON,l=src===0x0C?A.CCPR1L:A.CCPR2L;on=(data[c]&0x0C)===0x0C;dc=(data[l]<<2)|((data[c]>>4)&3);ts=(tm>>(src===0x0C?0:2))&3}
+  else{const c=src===0x0E?A.PWM3CON:A.PWM4CON,h=src===0x0E?A.PWM3DCH:A.PWM4DCH;on=!!(data[c]&0x80);dc=(data[h]<<2)|(data[h-1]>>6);ts=(tm>>(src===0x0E?4:6))&3;if(data[c]&0x10)dc=-dc-1}
+  if(!on)return null;const tc=[A.T2CON,A.T4CON,A.T6CON][ts>2?0:ts],pr=data[tc-1],per=4*(pr+1);if(!(data[tc]&4))return null;
+  let inv=dc<0;if(inv)dc=-dc-1;let duty=Math.min(1,dc/per);if(inv)duty=1-duty;return {duty,freq:fosc/(per*[1,4,16,64][data[tc]&3])}};
+ function updPort(p){const wpuOn=!(data[A.OPTION_REG]&0x80);let lvl=0;
+  for(let b=0;b<8;b++){if(!((p.mask>>b)&1))continue;const m=1<<b,out=!(p.tris&m)&&!(p.i===0&&b===3),e=p.ext[b],src=pps[p.i*8+b];let l,mode,fn='',pw=null;
+   if(out){let v=(p.lat>>b)&1;if(src){fn=PPSOUT[src]||'PPS'+src;if(src>=0x0C&&src<=0x0F){pw=pwmInfo(src);v=pw?(pw.duty>=1?1:pw.duty<=0?0:(pw.duty>=.5?1:0)):0;if(pw&&(pw.duty>=1||pw.duty<=0))pw=null}else if(src===0x14)v=1;else{v=0;W_('pps'+src,`${fn} 출력 기능은 흉내 내지 않아요 (핀은 LOW로 둬요)`)}}
+    if((p.od&m)&&v){mode='od';l=e>=0?e:1}else{mode='out';l=v}}
+   else{const pu=wpuOn&&(p.wpu&m);if(p.ansel&m)mode='an';else mode='in';l=e>=0?e:pu?1:floatLevel;if(pu)fn='WPU'}
+   if(l)lvl|=m;const key=mode+l+fn+(pw?pw.duty.toFixed(4)+'@'+Math.round(pw.freq):'');
+   if(key!==p.key[b]){p.key[b]=key;if(api.onPin)api.onPin('R'+'ABC'[p.i]+b,{mode,level:l,fn,pwm:pw,float:mode!=='out'&&e<0&&fn!=='WPU'&&mode!=='od'},now())}}
+  const rd=lvl&~p.ansel&0xFF,ch=rd^p.rd;p.lvl=lvl;
+  if(ch){const rise=ch&rd,fall=ch&~rd,io=A.IOCAP+p.i*3;const f=(rise&data[io])|(fall&data[io+1]);if(f){data[io+2]|=f;irqDirty=true}
+   /* INT, T0CKI, T1CKI */
+   const chk=(reg)=>{const v=data[reg];return ((v>>3)&3)===p.i&&((ch>>(v&7))&1)?((rd>>(v&7))&1?1:-1):0};
+   const ie=chk(A.INTPPS);if(ie&&((data[A.OPTION_REG]&0x40)?ie>0:ie<0)){data[11]|=0x02;irqDirty=true}
+   const o=data[A.OPTION_REG];if(o&0x20){const te=chk(A.T0CKIPPS);if(te&&((o&0x10)?te<0:te>0))tmr0Inc(1)}
+   const t1=data[A.T1CON];if((t1&0xC1)===0x81&&!(t1&8)){if(chk(A.T1CKIPPS)>0)tmr1Inc(1)}}
+  p.rd=rd}
+ const updAll=()=>P.forEach(updPort);
+ function setPin(name,level){const m=/^R?([ABC])([0-7])$/i.exec(name);if(!m)throw new Error('핀 이름: '+name);const p=P['ABC'.indexOf(m[1].toUpperCase())],b=+m[2];if(!((p.mask>>b)&1))throw new Error(devName+'에는 '+name+' 핀이 없어요');
+  p.ext[b]=level==null||level<0?-1:level?1:0;updPort(p)}
+ function setPinVoltage(name,v){const m=/^R?([ABC])([0-7])$/i.exec(name);if(!m)throw new Error('핀 이름: '+name);const p=P['ABC'.indexOf(m[1].toUpperCase())],b=+m[2];p.av[b]=v;
+  if(v==null){p.ext[b]=-1}else{const st=(p.inlvl>>b)&1,lo=st?0.2*vdd:0.8,hi=st?0.8*vdd:2.0;if(v>=hi)p.ext[b]=1;else if(v<=lo)p.ext[b]=0;else if(p.ext[b]<0)p.ext[b]=v>(lo+hi)/2?1:0}updPort(p)}
+ function pin(name){const m=/^R?([ABC])([0-7])$/i.exec(name),p=P['ABC'.indexOf(m[1].toUpperCase())],b=+m[2],k=p.key[b],mo=k.startsWith('out')?'out':k.slice(0,2);
+  return {mode:mo,level:(p.lvl>>b)&1,wpu:k.includes('WPU'),lat:(p.lat>>b)&1,tris:(p.tris>>b)&1,ansel:(p.ansel>>b)&1,ext:p.ext[b]}}
+
+ /* ---- 타이머 ---- */
+ function tmr0Inc(n){const o=data[A.OPTION_REG];if(!(o&8)){t0pre+=n;const d=2<<(o&7);if(t0pre<d)return;n=(t0pre/d)|0;t0pre%=d}
+  const v=data[A.TMR0]+n;if(v>255){data[11]|=0x04;irqDirty=true}data[A.TMR0]=v&255}
+ function tmr1Inc(n){const c=data[A.T1CON],d=1<<((c>>4)&3);t1acc+=n;if(t1acc<d)return;n=(t1acc/d)|0;t1acc%=d;
+  const v=((data[A.TMR1H]<<8)|data[A.TMR1L])+n;if(v>0xFFFF){data[A.PIR1]|=1;irqDirty=true}data[A.TMR1L]=v&255;data[A.TMR1H]=(v>>8)&255}
+ const T2R=[[A.TMR2,A.PIR1,2],[A.TMR4,A.PIR2,2],[A.TMR6,A.PIR2,4]];
+ function tick(n){const o=data[A.OPTION_REG];if(!(o&0x20))tmr0Inc(n);
+  const c1=data[A.T1CON];if(c1&1){const cs=c1>>6;if(cs===0)tmr1Inc(n);else if(cs===1)tmr1Inc(n*4);else if(cs===3)tmr1Inc(n*tcy*31e3);else if(c1&8)tmr1Inc(n*tcy*32768)}
+  for(let i=0;i<3;i++){const [ta,pa,pm]=T2R[i],c=data[ta+2];if(!(c&4))continue;const s=t2[i],d=[1,4,16,64][c&3];s.pre+=n;if(s.pre<d)continue;let k=(s.pre/d)|0;s.pre%=d;
+   const pr=data[ta+1]+1;let v=data[ta]+k;if(v>=pr){const m=(v/pr)|0;v%=pr;s.post+=m;const po=((c>>3)&15)+1;if(s.post>=po){s.post%=po;data[pa]|=pm;irqDirty=true}}data[ta]=v}}
+ const updTmr=()=>{tmrAny=!(data[A.OPTION_REG]&0x20)||!!(data[A.T1CON]&1)||!!((data[A.T2CON]|data[A.T4CON]|data[A.T6CON])&4)};
+ /* ---- WDT ---- */
+ const wdtArm=()=>{const m=(cfg[7]>>3)&3,on=m===3||m===2||(m===1&&(data[A.WDTCON]&1));wdtDead=on?now()+1e-3*(1<<((data[A.WDTCON]>>1)&31)):Infinity};
+
+ /* ---- 레지스터 핸들러 ---- */
+ const pmAddr=()=>((data[A.PMADRH]&0x7F)<<8)|data[A.PMADRL];
+ function nvmWrite(v){const old=data[A.PMCON1];data[A.PMCON1]=(v&0x7C)|0x80;
+  if(v&1){const a=pmAddr();const w=(v&0x40)?(a<16?(a===6?dev.devid:cfg[a]):0x3FFF):(a<ROM?prog[a]:0x3FFF);data[A.PMDATL]=w&255;data[A.PMDATH]=(w>>8)&0x3F;forceNop=2}
+  if(v&2){if(unlock!==2){W_('unl','플래시 쓰기 잠금 해제(0x55, 0xAA) 없이 WR을 세웠어요. 쓰기가 무시돼요');data[A.PMCON1]|=8;unlock=0;return}unlock=0;
+   if(!(v&4)){W_('wren','WREN이 0인데 WR을 세웠어요. 쓰기가 무시돼요');return}
+   const a=pmAddr(),row=a&~31,cf=v&0x40,tn=now();
+   if(cf){W_('cfgw','설정 워드/ID 쓰기는 흉내 내지 않아요');return}
+   if(v&0x10){for(let i=0;i<32;i++)if(row+i<ROM)prog[row+i]=0x3FFF;flashLog.push({t:tn,op:'erase',addr:row})}
+   else{latch[a&31]=((data[A.PMDATH]&0x3F)<<8)|data[A.PMDATL];if(v&0x20)return;
+    const ws=[];for(let i=0;i<32;i++){if(latch[i]!==0x3FFF||i===(a&31)){if(row+i<ROM){prog[row+i]&=latch[i];ws.push([row+i,prog[row+i]])}}latch[i]=0x3FFF}flashLog.push({t:tn,op:'write',addr:row,words:ws})}
+   const st=Math.round(2e-3/tcy);cycles+=st;if(tmrAny)tick(st);forceNop=2}}
+ function adcStart(){const c1=data[A.ADCON1],cs=(c1>>4)&7,tad=(cs&3)===3?1.7e-6:[2,8,32,0,4,16,64][cs]/fosc;adcDone=cycles+Math.max(2,Math.ceil(11.5*tad/tcy));evtCyc=Math.min(evtCyc,adcDone)}
+ function adcFinish(){adcDone=Infinity;const c0=data[A.ADCON0],c1=data[A.ADCON1],ch=(c0>>2)&31;let v=0;const fvr=[0,1.024,2.048,4.096][data[A.FVRCON]&3];
+  const pv=(pi,b)=>{const p=P[pi];return p.av[b]!=null?p.av[b]:p.ext[b]>0?vdd:0};
+  if(ch<12){const n=ANCH[ch];v=pv('ABC'.indexOf(n[0]),+n[1])}else if(ch===31)v=(data[A.FVRCON]&0x80)?fvr:0;else if(ch===29)v=0.6;
+  const rp=(c1&3)===3?(fvr||vdd):(c1&3)===2?pv(0,1):vdd,rn=(c1&4)?pv(0,2):0;let r=Math.round((v-rn)/(rp-rn)*1023);if(!(r>=0))r=0;if(r>1023)r=1023;api.lastAdc={t:now(),ch,v,r};
+  if(c1&0x80){data[A.ADRESH]=r>>8;data[A.ADRESL]=r&255}else{data[A.ADRESH]=r>>2;data[A.ADRESL]=(r&3)<<6}data[A.ADCON0]&=~2;data[A.PIR1]|=0x40;irqDirty=true}
+ const iocif=()=>(data[A.IOCAF]|data[A.IOCBF]|data[A.IOCCF])?1:0;
+ function install(){
+  const irqW=ea=>{WR[ea]=v=>{data[ea]=v;irqDirty=true}};
+  RD[0]=()=>indRd((data[5]<<8)|data[4]);WR[0]=v=>indWr((data[5]<<8)|data[4],v);
+  RD[1]=()=>indRd((data[7]<<8)|data[6]);WR[1]=v=>indWr((data[7]<<8)|data[6],v);
+  RD[2]=()=>pc&255;WR[2]=v=>{pc=((data[10]<<8)|v)&0x7FFF;cycles++;if(tmrAny)tick(1)};
+  WR[3]=v=>{data[3]=(v&7)|(data[3]&0x18)};
+  WR[8]=v=>{bsr=v&31;data[8]=bsr};RD[9]=()=>W;WR[9]=v=>{W=v};WR[10]=v=>{data[10]=v&0x7F};
+  RD[11]=()=>(data[11]&0xFE)|iocif();WR[11]=v=>{data[11]=v&0xFE;irqDirty=true};
+  P.forEach(p=>{const i=p.i,m=p.mask;
+   RD[A.PORTA+i]=()=>p.rd;WR[A.PORTA+i]=v=>{p.lat=v&m;updPort(p)};
+   RD[A.LATA+i]=()=>p.lat;WR[A.LATA+i]=v=>{p.lat=v&m;updPort(p)};
+   RD[A.TRISA+i]=()=>p.tris|(i===0?8:0);WR[A.TRISA+i]=v=>{p.tris=v&m;updPort(p)};
+   RD[A.ANSELA+i]=()=>p.ansel;WR[A.ANSELA+i]=v=>{p.ansel=v&m&(i===0?0x17:i===1?0x30:0xCF);updPort(p)};
+   RD[A.WPUA+i]=()=>p.wpu;WR[A.WPUA+i]=v=>{p.wpu=v&m;updPort(p)};
+   RD[A.ODCONA+i]=()=>p.od;WR[A.ODCONA+i]=v=>{p.od=v&m&(i===0?0x37:0xFF);updPort(p)};
+   RD[A.INLVLA+i]=()=>p.inlvl;WR[A.INLVLA+i]=v=>{p.inlvl=v&m};
+   for(let b=0;b<8;b++)if((m>>b)&1&&!(i===0&&b===3)){const ea=0xE90+i*8+b;SFR[ea]=`R${'ABC'[i]}${b}PPS`;RD[ea]=()=>pps[i*8+b];WR[ea]=v=>{pps[i*8+b]=v&31;updPort(p)}}
+   for(let k=0;k<3;k++)irqW(A.IOCAP+i*3+k)});
+  [A.PIR1,A.PIR2,A.PIR3,A.PIE1,A.PIE2,A.PIE3].forEach(irqW);
+  RD[A.PIR1]=()=>(data[A.PIR1]&0xEF)|((data[A.TX1STA]&0x20)?0x10:0);
+  WR[A.OPTION_REG]=v=>{data[A.OPTION_REG]=v;updTmr();updAll()};
+  WR[A.TMR0]=v=>{data[A.TMR0]=v;t0pre=0};
+  [A.T1CON,A.T2CON,A.T4CON,A.T6CON].forEach(ea=>{WR[ea]=v=>{data[ea]=v;updTmr();if(ea!==A.T1CON)updAll()}});
+  [A.TMR2,A.TMR4,A.TMR6].forEach((ea,i)=>{WR[ea]=v=>{data[ea]=v;t2[i].pre=0;t2[i].post=0}});
+  [A.PR2,A.PR4,A.PR6,A.CCPR1L,A.CCPR2L,A.CCP1CON,A.CCP2CON,A.CCPTMRS,A.PWM3DCL,A.PWM3DCH,A.PWM3CON,A.PWM4DCL,A.PWM4DCH,A.PWM4CON].forEach(ea=>{WR[ea]=v=>{data[ea]=v;updAll()}});
+  WR[A.OSCCON]=v=>{data[A.OSCCON]=v&0xFB;setClock();updAll()};WR[A.OSCSTAT]=()=>{};
+  WR[A.WDTCON]=v=>{data[A.WDTCON]=v&0x3F;wdtArm()};
+  WR[A.PCON]=v=>{data[A.PCON]=v&0xDF};
+  WR[A.PMADRH]=v=>{data[A.PMADRH]=v|0x80};WR[A.PMDATH]=v=>{data[A.PMDATH]=v&0x3F};
+  WR[A.PMCON1]=nvmWrite;RD[A.PMCON2]=()=>0;WR[A.PMCON2]=v=>{unlock=v===0x55?1:(v===0xAA&&unlock===1)?2:0};
+  WR[A.ADCON0]=v=>{const was=data[A.ADCON0];data[A.ADCON0]=v&0x7F;if((v&3)===3&&!(was&2))adcStart();else if(!(v&2))adcDone=Infinity};
+  RD[A.FVRCON]=()=>data[A.FVRCON]|((data[A.FVRCON]&0x80)?0x40:0);
+  WR[A.TX1REG]=v=>{if((data[A.TX1STA]&0x20)&&(data[A.RC1STA]&0x80))serial.push({t:now(),b:v});else W_('tx','TXEN/SPEN을 켜기 전에 TX1REG에 썼어요')};
+  RD[A.TX1STA]=()=>data[A.TX1STA]|2;RD[A.RC1REG]=()=>{data[A.PIR1]&=~0x20;return data[A.RC1REG]};
+  /* 스택 창 */
+  RD[A.STKPTR]=()=>stkptr;WR[A.STKPTR]=v=>{stkptr=v&31};
+  RD[A.TOSL]=()=>stack[stkptr&15]&255;WR[A.TOSL]=v=>{stack[stkptr&15]=(stack[stkptr&15]&0x7F00)|v};
+  RD[A.TOSH]=()=>stack[stkptr&15]>>8;WR[A.TOSH]=v=>{stack[stkptr&15]=(stack[stkptr&15]&0xFF)|((v&0x7F)<<8)};
+  /* 흉내 내지 않는 주변장치: 값만 저장하고 한 번 알려요 */
+  const quiet=new Set([A.OSCTUNE,A.SLRCONA,A.SLRCONB,A.SLRCONC,A.BORCON,A.VREGCON,A.SP1BRGL,A.SP1BRGH,A.BAUD1CON,A.RC1STA,A.TX1STA,A.ADCON1,A.ADCON2,A.ADRESL,A.ADRESH,A.FVRCON,A.PPSLOCK,A.INTPPS,A.T0CKIPPS,A.T1CKIPPS,A.RXPPS,A.CKPPS,A.T1GCON,A.TMR1L,A.TMR1H,A.CCPR1H,A.CCPR2H,A.PMADRL,A.PMDATL,A.ZCD1CON]);
+  for(let b=0;b<31;b++)for(let f=0x0C;f<0x20;f++){const ea=(b<<7)|f;if(WR[ea]||RD[ea]||quiet.has(ea))continue;WR[ea]=v=>{data[ea]=v;if(v)W_('sfr'+ea,`${regName(ea)} 레지스터는 흉내 내지 않아요 (값만 저장해요)`)}}}
+
+ function indRd(a){if(a&0x8000){a&=0x7FFF;return a<ROM?prog[a]&255:0}
+  if(a<0x1000){const f=a&0x7F,ea=(f<12||f>=0x70)?f:a;if(ea<2)return 0;const h=RD[ea];return h?h():data[ea]}
+  a-=0x2000;if(a>=0&&a<RAMB)return data[((a/80|0)<<7)|(0x20+a%80)];return 0}
+ function indWr(a,v){if(a&0x8000)return;
+  if(a<0x1000){const f=a&0x7F,ea=(f<12||f>=0x70)?f:a;if(ea<2)return;const h=WR[ea];if(h)h(v);else if(impl[ea])data[ea]=v;return}
+  a-=0x2000;if(a>=0&&a<RAMB)data[((a/80|0)<<7)|(0x20+a%80)]=v}
+
+ function push(v){stkptr=(stkptr+1)&31;if(stkptr>15){data[A.PCON]|=0x80;W_('stko','스택이 넘쳤어요 (호출이 16단계를 넘음)'+((cfg[8]&0x200)?' → 리셋':''));if(cfg[8]&0x200){doReset('stack');return false}stkptr&=15}stack[stkptr]=v;return true}
+ function pop(){if(stkptr>15){data[A.PCON]|=0x40;W_('stku','빈 스택에서 RETURN 했어요'+((cfg[8]&0x200)?' → 리셋':''));if(cfg[8]&0x200){doReset('stack');return -1}return 0}const v=stack[stkptr];stkptr=(stkptr-1)&31;return v}
+
+ function evalIrq(){irqDirty=false;const ic=data[11];
+  const src=((ic&0x24)===0x24)||((ic&0x12)===0x12)||((ic&8)&&iocif())||((ic&0x40)&&(((RD[A.PIR1]()&data[A.PIE1])|(data[A.PIR2]&data[A.PIE2])|(data[A.PIR3]&data[A.PIE3]))!==0));
+  const any=((ic&0x24)===0x24)||((ic&0x12)===0x12)||((ic&8)&&iocif())||(((RD[A.PIR1]()&data[A.PIE1])|(data[A.PIR2]&data[A.PIE2])|(data[A.PIR3]&data[A.PIE3]))!==0);
+  wakeNow=!!any;irqNow=!!src&&!!(ic&0x80)}
+ const SH=0xFE4;
+ function doReset(kind){resets++;const ram=kind!=='por';
+  for(let ea=0;ea<4096;ea++){const f=ea&0x7F;if(!ram||f<0x20||ea>=0xF80)if(!(ram&&f>=0x70))data[ea]=0}
+  pc=0;W=0;bsr=0;stkptr=0x1F;sleeping=false;forceNop=0;unlock=0;latch.fill(0x3FFF);irqNow=false;irqDirty=true;adcDone=Infinity;t0pre=0;t1acc=0;t2.forEach(s=>{s.pre=0;s.post=0});
+  data[3]=kind==='wdt'?0x08:0x18;data[A.OPTION_REG]=0xFF;data[A.PCON]=kind==='por'?0x1C:kind==='wdt'?0x0D:kind==='mclr'?0x17:kind==='sw'?0x1B:0x1F;if(kind==='stack')data[A.PCON]=0x9F;
+  data[A.WDTCON]=0x16;data[A.OSCCON]=0x38;data[A.PR2]=data[A.PR4]=data[A.PR6]=0xFF;data[A.PMADRH]=0x80;data[A.PMDATH]=0x3F;data[A.PMCON1]=0x80;data[A.TX1STA]=0x02;data[A.BAUD1CON]=0x40;data[A.ADCON2]=0;
+  data[A.INTPPS]=0x02;data[A.T0CKIPPS]=0x02;data[A.T1CKIPPS]=0x05;data[A.RXPPS]=0x0D;data[A.CKPPS]=0x0F;pps.fill(0);
+  P.forEach(p=>{p.lat=0;p.tris=p.mask;p.ansel=p.mask&[0x17,0x30,0xCF][p.i];p.wpu=p.mask;p.od=0;p.inlvl=p.mask;data[A.SLRCONA+p.i]=p.mask});
+  setClock();updTmr();wdtArm();updAll();if(api.onReset)api.onReset(kind,now())}
+
+ const ea_=f=>(f<12||f>=0x70)?f:(bsr<<7)|f;
+ function step(){
+  if(irqDirty)evalIrq();
+  if(sleeping){if(wakeNow){sleeping=false}else return}
+  if(irqNow){if(!push(pc))return;data[SH]=data[3];data[SH+1]=W;data[SH+2]=bsr;data[SH+3]=data[10];data[SH+4]=data[4];data[SH+5]=data[5];data[SH+6]=data[6];data[SH+7]=data[7];
+   data[11]&=0x7F;irqNow=false;pc=4;cycles+=2;if(tmrAny)tick(2);api.irqCount=(api.irqCount||0)+1}
+  if(forceNop){forceNop--;pc=(pc+1)&0x7FFF;cycles++;if(tmrAny)tick(1);return}
+  const op=prog[pc&PM];pc=(pc+1)&0x7FFF;let cyc=1;const hi=op>>12;
+  if(hi===0){const f=op&0x7F,s=(op>>8)&15;
+   if(s===0){if(op&0x80){const e=ea_(f),h=WR[e];if(h)h(W);else if(impl[e])data[e]=W}else cyc=special(op)}
+   else if(s===1){if(op&0x80){const e=ea_(f),h=WR[e];if(h)h(0);else if(impl[e])data[e]=0}else W=0;data[3]|=4}
+   else{const e=ea_(f),hr=RD[e],v=hr?hr():data[e];let r,st=data[3],fl=-1;
+    switch(s){
+     case 2:r=v+((~W)&255)+1;fl=(r>255?1:0)|(((v&15)+((~W)&15)+1)>15?2:0);r&=255;if(!r)fl|=4;break;
+     case 3:r=(v-1)&255;fl=(st&3)|(r?0:4);break;
+     case 4:r=v|W;fl=(st&3)|(r?0:4);break;
+     case 5:r=v&W;fl=(st&3)|(r?0:4);break;
+     case 6:r=v^W;fl=(st&3)|(r?0:4);break;
+     case 7:r=v+W;fl=(r>255?1:0)|(((v&15)+(W&15))>15?2:0);r&=255;if(!r)fl|=4;break;
+     case 8:r=v;fl=(st&3)|(r?0:4);break;
+     case 9:r=(~v)&255;fl=(st&3)|(r?0:4);break;
+     case 10:r=(v+1)&255;fl=(st&3)|(r?0:4);break;
+     case 11:r=(v-1)&255;if(!r){pc=(pc+1)&0x7FFF;cyc=2}break;
+     case 12:r=((st&1)<<7)|(v>>1);fl=(st&6)|(v&1);break;
+     case 13:r=((v<<1)|(st&1))&255;fl=(st&6)|(v>>7);break;
+     case 14:r=((v<<4)|(v>>4))&255;break;
+     default:r=(v+1)&255;if(!r){pc=(pc+1)&0x7FFF;cyc=2}}
+    if(op&0x80){const h=WR[e];if(h)h(r);else if(impl[e])data[e]=r}else W=r;
+    if(fl>=0)data[3]=(data[3]&0xF8)|fl}}
+  else if(hi===1){const e=ea_(op&0x7F),m=1<<((op>>7)&7),k=(op>>10)&3,hr=RD[e],v=hr?hr():data[e];
+   if(k<2){const r=k?v|m:v&~m,h=WR[e];if(h)h(r);else if(impl[e])data[e]=r}
+   else if(k===2?!(v&m):!!(v&m)){pc=(pc+1)&0x7FFF;cyc=2}}
+  else if(hi===2){if(!(op&0x800)){if(!push(pc))return}pc=(op&0x7FF)|((data[10]&0x78)<<8);cyc=2}
+  else{const s=(op>>8)&0x3F,k=op&255;
+   switch(s){
+    case 0x30:W=k;break;
+    case 0x31:if(op&0x80)data[10]=op&0x7F;else{const n=(op>>6)&1?6:4,a=(((data[n+1]<<8)|data[n])+(((op&0x3F)^0x20)-0x20))&0xFFFF;data[n]=a&255;data[n+1]=a>>8}break;
+    case 0x32:case 0x33:pc=(pc+(((op&0x1FF)^0x100)-0x100))&0x7FFF;cyc=2;break;
+    case 0x34:{const r=pop();if(r<0)return;W=k;pc=r;cyc=2;break}
+    case 0x38:W|=k;data[3]=(data[3]&0xFB)|(W?0:4);break;
+    case 0x39:W&=k;data[3]=(data[3]&0xFB)|(W?0:4);break;
+    case 0x3A:W^=k;data[3]=(data[3]&0xFB)|(W?0:4);break;
+    case 0x3C:{const r=k+((~W)&255)+1;const fl=(r>255?1:0)|(((k&15)+((~W)&15)+1)>15?2:0);W=r&255;data[3]=(data[3]&0xF8)|fl|(W?0:4);break}
+    case 0x3E:{const r=k+W;const fl=(r>255?1:0)|(((k&15)+(W&15))>15?2:0);W=r&255;data[3]=(data[3]&0xF8)|fl|(W?0:4);break}
+    case 0x3F:{const n=(op>>6)&1?6:4,a=(((data[n+1]<<8)|data[n])+(((op&0x3F)^0x20)-0x20))&0xFFFF;if(op&0x80)indWr(a,W);else{W=indRd(a);data[3]=(data[3]&0xFB)|(W?0:4)}break}
+    default:{const e=ea_(op&0x7F),hr=RD[e],v=hr?hr():data[e],st=data[3];let r,fl;
+     switch(s){
+      case 0x35:r=(v<<1)&255;fl=(st&2)|(v>>7)|(r?0:4);break;
+      case 0x36:r=v>>1;fl=(st&2)|(v&1)|(r?0:4);break;
+      case 0x37:r=(v>>1)|(v&0x80);fl=(st&2)|(v&1)|(r?0:4);break;
+      case 0x3B:{const c=st&1;r=v+((~W)&255)+c;fl=(r>255?1:0)|(((v&15)+((~W)&15)+c)>15?2:0);r&=255;if(!r)fl|=4;break}
+      default:{const c=st&1;r=v+W+c;fl=(r>255?1:0)|(((v&15)+(W&15)+c)>15?2:0);r&=255;if(!r)fl|=4}}
+     if(op&0x80){const h=WR[e];if(h)h(r);else if(impl[e])data[e]=r}else W=r;
+     data[3]=(data[3]&0xF8)|fl}}}
+  cycles+=cyc;if(tmrAny)tick(cyc);
+  if(cycles>=evtCyc){if(cycles>=adcDone)adcFinish();evtCyc=adcDone}}
+ function special(op){
+  if(op===0)return 1;
+  if(op===8){const r=pop();if(r<0)return 0;pc=r;return 2}
+  if(op===9){const r=pop();if(r<0)return 0;pc=r;data[3]=data[SH];W=data[SH+1];bsr=data[SH+2]&31;data[8]=bsr;data[10]=data[SH+3];data[4]=data[SH+4];data[5]=data[SH+5];data[6]=data[SH+6];data[7]=data[SH+7];data[11]|=0x80;irqDirty=true;return 2}
+  if(op===10){if(!push(pc))return 0;pc=((data[10]<<8)|W)&0x7FFF;return 2}
+  if(op===11){pc=(pc+W)&0x7FFF;return 2}
+  if(op===1){doReset('sw');return 0}
+  if((op&0x70)===0x10){const n=(op>>2)&1?6:4,m=op&3;let a=(data[n+1]<<8)|data[n];if(m===0)a=(a+1)&0xFFFF;else if(m===1)a=(a-1)&0xFFFF;
+   if(op&8)indWr(a,W);else{W=indRd(a);data[3]=(data[3]&0xFB)|(W?0:4)}
+   if(m===2)a=(a+1)&0xFFFF;else if(m===3)a=(a-1)&0xFFFF;data[n]=a&255;data[n+1]=a>>8;return 1}
+  if((op&0x60)===0x20){bsr=op&31;data[8]=bsr;return 1}
+  if(op===0x62){WR[A.OPTION_REG](W);return 1}
+  if(op===0x63){data[3]=(data[3]&0xE7)|0x10;wdtArm();sleeping=true;irqDirty=true;return 1}
+  if(op===0x64){data[3]|=0x18;wdtArm();return 1}
+  if(op>=0x65&&op<=0x67){WR[A.TRISA+op-0x65](W);return 1}
+  W_('op'+op,`모르는 명령어 0x${op.toString(16)} (PC 0x${((pc-1)&0x7FFF).toString(16)}) → NOP으로 처리`);return 1}
+
+ /* tEnd(초)까지 실행. 반환: 'time' | 'limit' */
+ function run(tEnd,maxInstr=Infinity){let n=0;
+  for(;;){const tn=tBase+(cycles-cBase)*tcy;if(tn>=tEnd)break;
+   if(tn>=wdtDead){W_('wdt','워치독 타이머가 넘쳐 리셋됐어요 (CLRWDT가 없거나 WDTE 설정 확인)');if(sleeping){sleeping=false;data[3]&=~0x10;wdtArm()}else{doReset('wdt');continue}}
+   if(sleeping){if(irqDirty)evalIrq();if(!wakeNow){const tw=Math.min(tEnd,wdtDead);cycles+=Math.max(1,Math.ceil((tw-tn)/tcy));continue}}
+   /* 한 번에 여러 명령 (시간 비교를 줄여요) */
+   let lim=Math.min(4096,Math.ceil((Math.min(tEnd,wdtDead)-tn)/tcy/2));if(lim<1)lim=1;const c0=cBase;
+   for(let i=0;i<lim&&!sleeping&&cBase===c0;i++)step();n+=lim;if(n>=maxInstr)return 'limit'}
+  t=now();return 'time'}
+ function load(hex){const h=typeof hex==='string'?parseHex(hex):hex;prog.fill(0x3FFF);cfg.fill(0x3FFF);let used=0,over=0;
+  for(const [a,w] of h.words){if(a<ROM){prog[a]=w&0x3FFF;used++}else if(a>=0x8000&&a<0x8010)cfg[a-0x8000]=w&0x3FFF;else if(a<0x8000)over++}
+  if(over)h.warn.push(`프로그램 메모리(${ROM}워드)를 넘는 데이터 ${over}워드는 버렸어요`);prog0.set(prog);api.hexInfo={used,warn:h.warn};doReset('por');return api.hexInfo}
+ const config=()=>{const c1=cfg[7],c2=cfg[8];return {c1,c2,FOSC:FOSCN[c1&7],WDTE:['OFF','SWDTEN','NSLEEP','ON'][(c1>>3)&3],PWRTE:(c1&0x20)?'OFF':'ON',MCLRE:(c1&0x40)?'ON':'OFF',CP:(c1&0x80)?'OFF':'ON',BOREN:['OFF','SBODEN','NSLEEP','ON'][(c1>>8)&3],
+  WRT:['ALL','HALF','BOOT','OFF'][c2&3],PPS1WAY:(c2&4)?'ON':'OFF',PLLEN:(c2&0x100)?'ON':'OFF',STVREN:(c2&0x200)?'ON':'OFF',LVP:(c2&0x2000)?'ON':'OFF'}};
+ install();
+ Object.defineProperties(api,Object.getOwnPropertyDescriptors({device:devName,load,run,step,reset:k=>doReset(k||'mclr'),setPin,setPinVoltage,pin,config,disasm,regName,A,
+  reload(){prog.set(prog0);flashLog.length=0},resync(){P.forEach(p=>p.key.fill(''));updAll()},
+  pins:()=>P.flatMap(p=>[0,1,2,3,4,5,6,7].filter(b=>(p.mask>>b)&1).map(b=>'R'+'ABC'[p.i]+b)),
+  injectRx(b){data[A.RC1REG]=b&255;data[A.PIR1]|=0x20;irqDirty=true},
+  read:ea=>{const f=ea&0x7F,e=(f<12||f>=0x70)?f:ea,h=RD[e];return h?h():data[e]},
+  prog,cfg,data,serial,flashLog,warn,
+  get t(){return now()},get pc(){return pc},get W(){return W},get bsr(){return bsr},get status(){return data[3]},get fosc(){return fosc},get cycles(){return cycles},get sleeping(){return sleeping},get resets(){return resets},
+  get stackDepth(){return stkptr>15?0:stkptr+1},set vdd(v){vdd=v},get vdd(){return vdd},set extFosc(v){extFosc=v;setClock()},set floatLevel(v){floatLevel=v?1:0},
+  snap(){return {t:now(),pc,W,st:data[3],bsr,sp:stkptr>15?0:stkptr+1,ic:RD[11](),lat:P.map(p=>p.lat),tris:P.map(p=>p.tris|(p.i===0?8:0)),port:P.map(p=>p.rd),sleep:sleeping}}}));
+ if(opt.hex)load(opt.hex);else doReset('por');
+ return api}
+
+/* 입력 시간표대로 끝까지 실행. stim=[{t,pin,level|volt}] → {events[{t,pin,mode,level,fn,pwm}], snaps[], end} */
+function simulate(mcu,stim,T,o={}){const events=[],snaps=[],maxI=o.maxInstr||3e8,resetsAt=[];let lim=false;
+ const sv=()=>{const s=mcu.snap();if(o.watch)s.w=o.watch.map(a=>mcu.read(a));snaps.push(s)};
+ const cur={};mcu.onPin=(pin,d,t)=>{if(events.length<200000)events.push({t,pin,...d});cur[pin]=d;if(snaps.length<60000)sv()};mcu.onReset=(k,t)=>resetsAt.push({t,k});
+ mcu.reset('por');resetsAt.length=0;mcu.warn.clear();
+ const q=stim.slice().sort((a,b)=>a.t-b.t);let i=0,used=0;const dtS=T/400;let nextS=0;
+ const apply=s=>{if(s.reset)mcu.reset('mclr');else if(s.volt!==undefined)mcu.setPinVoltage(s.pin,s.volt);else if(s.rx!==undefined)mcu.injectRx(s.rx);else mcu.setPin(s.pin,s.level)};
+ while(i<q.length&&q[i].t<=0)apply(q[i++]);mcu.resync();
+ while(mcu.t<T){let tn=Math.min(T,nextS);if(i<q.length&&q[i].t<tn)tn=q[i].t;const c0=mcu.cycles;
+  const r=mcu.run(tn,Math.max(1,maxI-used));used+=(mcu.cycles-c0)/1.3;if(r==='limit'||used>=maxI){lim=true;break}
+  while(i<q.length&&q[i].t<=mcu.t)apply(q[i++]);if(mcu.t>=nextS){sv();nextS+=dtS}}
+ sv();mcu.onPin=null;mcu.onReset=null;return {events,snaps,end:mcu.t,limit:lim,resets:resetsAt}}
+return {create,parseHex,disasm,simulate,DEVS,ANCH,SFR}})();
+/*PICEMU-END*/
+</script>
 <script>
 {
 const U={V:[['V',1],['mV',1e-3]],A:[['A',1],['mA',1e-3],['µA',1e-6]],R:[['Ω',1],['kΩ',1e3],['MΩ',1e6]],C:[['pF',1e-12],['nF',1e-9],['µF',1e-6]],F:[['Hz',1],['kHz',1e3],['MHz',1e6]],P:[['%',1]],I:[['µH',1e-6],['mH',1e-3],['H',1]],s:[['s',1],['ms',1e-3],['µs',1e-6]]};
@@ -379,9 +711,9 @@ function drawChart(){const el=$('chart');if(!el||!RCs||!RCs.ok)return;const W=el
  const ticks=W<520?[-2,0,2]:[-2,-1,0,1,2];for(const k of ticks){const v=fc*10**k,x=X(v);gr+=`<text x="${x}" y="${H-8}" text-anchor="${k===-2?'start':k===2?'end':'middle'}">${k===0?'fc':si(v,'Hz',2)}</text>`}
  let mk='';if(f>0){const fv=Math.min(Math.max(f,fc/100),fc*100),y=Y(gdb(fv)),x=X(fv);mk=`<circle cx="${x}" cy="${y}" r="6" fill="var(--cu)" stroke="var(--bg)" stroke-width="2"/><text x="${x+(x>W*.6?-10:10)}" y="${y+(y<H/2?20:-10)}" text-anchor="${x>W*.6?'end':'start'}" style="fill:var(--ink);font-weight:600">${si(f,'Hz')}: ${gdb(fv).toFixed(1)} dB</text>`}
  el.innerHTML=`<svg role="img" aria-label="주파수 응답 그래프">${gr}<line x1="${X(fc)}" x2="${X(fc)}" y1="${Tp}" y2="${H-B}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="${L+4}" y="${Tp+14}" style="fill:var(--ink)">통과 비율 (dB)</text><path d="${p}" fill="none" stroke="var(--good)" stroke-width="3"/><circle cx="${X(fc)}" cy="${Y(-3.01)}" r="4" fill="var(--good)"/>${mk}</svg>`}
-const ro=new ResizeObserver(()=>{drawChart();drawO();drawP();drawE()});
+const ro=new ResizeObserver(()=>{drawChart();drawO();drawP();drawE();if(typeof drawHX==='function')drawHX()});
 
-function update(){const r=T[cur].run();$('out').innerHTML=r.out;$('steps').innerHTML=r.steps.map(s=>`<li>${s}</li>`).join('');if(r.explain!==undefined){$('explain').innerHTML=r.explain;$('tips').innerHTML=r.tips}ro.disconnect();const ch=$('chart');if(ch){ro.observe(ch);drawChart()}const oc=$('ochart');if(oc){ro.observe(oc);drawO()}const pr=$('prow');if(pr){ro.observe(pr);drawP()}for(let i=0;i<4;i++){const e=$('ech'+i);if(e)ro.observe(e)}drawE()}
+function update(){const r=T[cur].run();$('out').innerHTML=r.out;$('steps').innerHTML=r.steps.map(s=>`<li>${s}</li>`).join('');if(r.explain!==undefined){$('explain').innerHTML=r.explain;$('tips').innerHTML=r.tips}ro.disconnect();const ch=$('chart');if(ch){ro.observe(ch);drawChart()}const oc=$('ochart');if(oc){ro.observe(oc);drawO()}const pr=$('prow');if(pr){ro.observe(pr);drawP()}for(let i=0;i<4;i++){const e=$('ech'+i);if(e)ro.observe(e)}drawE();const hc=$('hxchart');if(hc){ro.observe(hc);drawHX()}}
 $('out').addEventListener('input',e=>{if(e.target.id!=='tsl'||!ECUR)return;ECACHE.idx=+e.target.value;const v=viewE();$('e_view').innerHTML=v.view;$('steps').innerHTML=v.steps.map(s=>`<li>${s}</li>`).join('');$('tslv').textContent=si(ECACHE.res[ECACHE.idx].t,'s');drawE()});
 function drawP(){const el=$('prow');if(!el||!PRT)return;const W=el.clientWidth,H=el.clientHeight,{k,list,sel,code}=PRT,gap=W<520?6:12,pad=8;const sumL=list.reduce((a,x)=>a+(k==='e'?x[2]:x[2]),0),maxH=Math.max(...list.map(x=>k==='e'?x[3]:x[3]));const sc=Math.min((W-2*pad-gap*(list.length-1))/sumL,(H-60)/maxH);const base=H-34;let x=pad,o='';
  list.forEach((it,j)=>{const w=it[2]*sc,h=(k==='e'?it[3]:it[3])*sc,y=base-h,on=j===sel;let g='';
@@ -909,6 +1241,125 @@ VC.mcu.steps=(p,q)=>{const st=(VC.mcu._st||[]).slice();
  if(p.outT==='led')st.push(`t = ${si(q.t,'s')}에서 LED 전류 = (핀 전압 − Vf) ÷ R ≈ <code>${si(Math.abs(q.I('LED')),'A')}</code>`);
  return st};
 
+/*HEXTAB-BEGIN*/
+/* ===== PIC HEX 실행 탭: MPLAB/XC8이 만든 .hex를 그대로 돌려요 (PIC16F1 에뮬레이터는 위쪽 PICEMU 블록) ===== */
+const HXDEMO=`:020000040000FA
+:100000000D280000000000000B11F00A701D09000F
+:10001000F001220002308E06090021006A309900AA
+:100020005730950023008D018E0122008E0124009F
+:1000300010308D002100FC308E00F001A0308B00CC
+:1000400020000D1A20282F2020000D1A2028220021
+:1000500001308E0620000D1E2A282F2020281A305D
+:0E006000F200F101F10B3228F20B31280800FA
+:020000040001F9
+:04000E00E43FFF3F8D
+:00000001FF`;
+const HX={hex:'',name:'',txt:'',key:'',sim:null,fresh:true,cur:0,v0:0,v1:1,err:null,tpl:''};
+const hxT=s=>{const m=/^([\d.]+)\s*(us|µs|ms|s)?$/i.exec(s.trim());return m?+m[1]*({us:1e-6,'µs':1e-6,ms:1e-3,s:1}[(m[2]||'ms').toLowerCase()]):NaN};
+function hxPins(txt){const stim=[],names={},order=[],errs=[];
+ const lv=s=>{s=s.trim().toUpperCase();if(/^(1|H|HIGH)$/.test(s))return {level:1};if(/^(0|L|LOW)$/.test(s))return {level:0};if(/^(Z|X)$/.test(s))return {level:null};const m=/^([\d.]+)\s*V$/.exec(s);return m?{volt:+m[1]}:null};
+ txt.split('\n').forEach((raw,i)=>{const ln=raw.replace(/(#|;|\/\/).*/,'').trim();if(!ln)return;const E=m=>errs.push(`${i+1}번째 줄: ${m}`);
+  const ci=ln.indexOf(':'),hd=(ci<0?ln:ln.slice(0,ci)).trim(),body=ci<0?'':ln.slice(ci+1);
+  if(/^(RESET|MCLR|리셋)$/i.test(hd)){body.split(',').forEach(x=>{if(!x.trim())return;const t=hxT(x);if(isNaN(t))E(`시간을 모르겠어요 (${esc(x.trim())})`);else stim.push({t,reset:true})});return}
+  const m=/^R?([ABC])([0-7])(?:\s+(.+))?$/i.exec(hd);if(!m){E(`핀 이름을 모르겠어요 (${esc(hd)})`);return}
+  const pin='R'+m[1].toUpperCase()+m[2];if(m[3])names[pin]=m[3].trim();if(!order.includes(pin))order.push(pin);let last=null;
+  body.split(',').forEach(x=>{x=x.trim();if(!x)return;const eq=x.indexOf('=');
+   if(eq<0){const v=lv(x);if(!v)E(`값은 0, 1, Z 또는 2.5V처럼 써 주세요 (${esc(x)})`);else{stim.push({t:0,pin,...v});last=v}return}
+   const v=lv(x.slice(eq+1)),rg=x.slice(0,eq).split('~'),t0=hxT(rg[0]);if(!v){E(`값은 0, 1, Z 또는 2.5V처럼 써 주세요 (${esc(x)})`);return}if(isNaN(t0)){E(`시간을 모르겠어요 (${esc(x)})`);return}
+   stim.push({t:t0,pin,...v});
+   if(rg.length>1&&rg[1].trim()){const t1=hxT(rg[1]),back=last||(v.level!=null?{level:v.level?0:1}:null);if(isNaN(t1)||t1<=t0||!back)E(`구간을 모르겠어요 (${esc(x)})`);else stim.push({t:t1,pin,...back})}else last=v})});
+ return {stim,names,order,errs}}
+function hxWatch(txt){return txt.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{const [a,nm]=x.split('=').map(s=>s.trim()),n=Number(a);return isNaN(n)||n<0||n>4095?null:{a:n,nm:nm||'0x'+n.toString(16).toUpperCase().padStart(3,'0')}}).filter(Boolean)}
+/* 처음 0.3초를 돌려 보고 핀 방향에 맞는 시간표 틀을 만들어요 */
+function hxTemplate(dev){try{const m=PIC16F1.create({device:dev,hex:HX.hex});m.run(0.3,3e6);const ins=[],outs=[];
+  m.pins().forEach(pn=>{const s=m.pin(pn);if(s.mode==='out'||s.mode==='od')outs.push(pn);else if(s.mode==='in')ins.push(`${pn}: ${s.wpu?1:0}`)});
+  if(!ins.length&&!outs.length)return '# 0.3초 안에 핀 설정(TRIS, ANSEL)을 하지 않는 프로그램이에요\n';
+  return `# 입력 핀: 처음 값, 시간=값, …   (풀업 켜진 핀은 1로 시작)\n${ins.join('\n')}\n# 출력 핀: 이름을 붙이려면 핀 뒤에 써요 (예: RC0 LED)\n${outs.join('\n')}\n`}catch(e){return ''}}
+function hxSet(hex,name){HX.hex=hex;HX.name=name;HX.key='';HX.err=null;HX.fresh=true;const dev=$('hx_dev').value,cur=$('hx_pins').value;if(!cur.trim()||cur===HX.tpl){HX.tpl=hxTemplate(dev);$('hx_pins').value=HX.tpl}hxSave()}
+function hxSave(){try{if($('hx_keep').checked&&HX.hex)localStorage.setItem('cc_hex',JSON.stringify({hex:HX.hex,name:HX.name,pins:$('hx_pins').value,dev:$('hx_dev').value,T:$('hx_T').value,watch:$('hx_watch').value}));else localStorage.removeItem('cc_hex')}catch(_){}}
+function hxApply(t){if(t.id==='hx_ex'){if(t.value==='demo'){$('hx_pins').value='';hxSet(HXDEMO,'예제: 깜빡이 + 버튼');$('hx_pins').value='RB4 버튼: 1, 300~305=0, 310~900=0, 1500~1900=0\nRC0 LED\nRC1 깜빡이\n';$('hx_T').value=2.5}t.value='';return}
+ if(t.id==='hx_file'&&t.files&&t.files[0]){const f=t.files[0],r=new FileReader();r.onload=()=>{$('hx_txt').value='';HX.txt='';hxSet(String(r.result),f.name);update()};r.readAsText(f);return}
+ if(t.id==='hx_keep'||t.id==='hx_dev')hxSave()}
+function hxRun(p){const mcu=PIC16F1.create({device:p.dev,vdd:p.vdd,extFosc:p.fx}),info=mcu.load(HX.hex),ps=hxPins(p.pins),watch=hxWatch(p.watch);
+ for(const s of ps.stim)if(s.pin&&!mcu.pins().includes(s.pin))ps.errs.push(`${p.dev}에는 ${s.pin} 핀이 없어요`);
+ const stim=ps.stim.filter(s=>!s.pin||mcu.pins().includes(s.pin)),t0=performance.now(),r=PIC16F1.simulate(mcu,stim,p.T,{maxInstr:3e8,watch:watch.map(w=>w.a)}),ms=performance.now()-t0;
+ const segs={};r.events.forEach(e=>(segs[e.pin]=segs[e.pin]||[]).push(e));
+ const rows=ps.order.filter(pn=>segs[pn]);mcu.pins().forEach(pn=>{if(rows.includes(pn)||!segs[pn])return;if(segs[pn].some(e=>e.mode==='out'||e.mode==='od'))rows.push(pn)});
+ return {mcu,info,ps,watch,r,segs,rows,ms,T:r.end}}
+const hxAt=(a,t)=>{let lo=0,hi=a.length-1,k=0;while(lo<=hi){const m=(lo+hi)>>1;if(a[m].t<=t){k=m;lo=m+1}else hi=m-1}return a[k]};
+const hxLv=e=>e.pwm?`PWM ${(e.pwm.duty*100).toFixed(1)}% · ${si(e.pwm.freq,'Hz')}`:e.mode==='an'?'아날로그':e.level?'HIGH':'LOW';
+const hxMd=e=>e.mode==='out'?'출력'+(e.fn?` (${e.fn})`:''):e.mode==='od'?'출력 (오픈 드레인)':e.mode==='an'?'아날로그 입력':e.fn==='WPU'?(e.float?'입력 · 풀업으로 HIGH':'입력 (풀업 켜짐)'):e.float?'입력 · 떠 있음':'입력';
+function hxView(){const S=HX.sim,t=HX.cur,nm=S.ps.names,sn=hxAt(S.r.snaps,t),h2=v=>'0x'+v.toString(16).toUpperCase().padStart(2,'0'),b8=v=>v.toString(2).padStart(8,'0');
+ const rows=S.rows.map(pn=>{const e=hxAt(S.segs[pn],t);return `<tr><td><b>${pn}</b></td><td>${esc(nm[pn]||'')}</td><td>${hxMd(e)}</td><td style="color:${e.mode==='an'||e.float?'var(--mute)':e.level?'var(--good)':'var(--ink)'};font-weight:600">${hxLv(e)}</td></tr>`}).join('');
+ const st=sn.st,pcs=h2(sn.pc).replace('0x','0x0').slice(-5);
+ const reg=`<div class="stats"><div class="st"><span>PC (실행 위치)</span><b>0x${sn.pc.toString(16).toUpperCase().padStart(4,'0')}</b><small>${esc(PIC16F1.disasm(S.mcu.prog[sn.pc&(S.mcu.prog.length-1)],sn.pc))}</small></div><div class="st"><span>W · STATUS</span><b>${h2(sn.W)}</b><small>Z=${(st>>2)&1} DC=${(st>>1)&1} C=${st&1} · 뱅크 ${sn.bsr}</small></div><div class="st"><span>스택 · 인터럽트</span><b>${sn.sp} / 16</b><small>GIE=${sn.ic>>7} · INTCON ${h2(sn.ic)}${sn.sleep?' · SLEEP':''}</small></div></div>`;
+ const pt=`<div class="scroll"><table class="nt"><thead><tr><th>포트</th><th>TRIS (1=입력)</th><th>LAT (출력 값)</th><th>PORT (읽은 값)</th></tr></thead><tbody>${['A','B','C'].map((x,i)=>`<tr><td>${x}</td><td>${b8(sn.tris[i])}</td><td>${b8(sn.lat[i])}</td><td>${b8(sn.port[i])}</td></tr>`).join('')}</tbody></table></div>`;
+ const wt=S.watch.length&&sn.w?`<p class="lg" style="font-size:14px;margin-top:8px">RAM 감시: ${S.watch.map((w,i)=>`<code>${esc(w.nm)} = ${sn.w[i]} (${h2(sn.w[i])})</code>`).join(' · ')}</p>`:'';
+ return `<div class="scroll"><table class="nt hxt"><thead><tr><th>핀</th><th>이름</th><th>방향</th><th>값</th></tr></thead><tbody>${rows}</tbody></table></div>${reg}${pt}${wt}`}
+function drawHX(){const el=$('hxchart');if(!el||!HX.sim)return;const S=HX.sim,W=el.clientWidth,L=W<520?78:128,R=26,rh=34,T0=6,H=T0+S.rows.length*rh+26,v0=HX.v0,v1=HX.v1,X=t=>L+(t-v0)/(v1-v0)*(W-L-R),nm=S.ps.names;el.style.height=H+'px';
+ let o='';const span=v1-v0,raw=span/(W<520?4:7),p10=10**Math.floor(Math.log10(raw)),stp=[1,2,5,10].find(k=>k*p10>=raw)*p10;
+ for(let t=Math.ceil(v0/stp-1e-9)*stp;t<=v1+stp*1e-6;t+=stp){const x=X(t);o+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${T0}" y2="${H-22}" stroke="var(--line)"/><text x="${x.toFixed(1)}" y="${H-6}" text-anchor="middle">${si(+t.toPrecision(10),'s',4)}</text>`}
+ S.rows.forEach((pn,i)=>{const yb=T0+i*rh+rh-7,yh=yb-19,ym=(yb+yh)/2,a=S.segs[pn],d={o:'',i:'',z:''};let pw='',py=null,pk='',lastX=-9,n=0;
+  o+=`<text x="4" y="${ym+1}" style="fill:var(--ink);font-weight:600">${pn}</text>${nm[pn]?`<text x="${W<520?4:44}" y="${W<520?ym+13:ym+1}" style="font-size:${W<520?11:13}px">${esc(nm[pn]).slice(0,W<520?10:12)}</text>`:''}<line x1="${L}" x2="${W-R}" y1="${yb+7}" y2="${yb+7}" stroke="var(--line)" stroke-dasharray="1 5"/>`;
+  for(let k=0;k<a.length;k++){const e=a[k],ta=Math.max(e.t,v0),tb=Math.min(k+1<a.length?a[k+1].t:S.T,v1);if(tb<v0||ta>v1||tb<ta)continue;
+   const z=e.mode==='an'||(e.float&&e.mode==='in'),key=z?'z':(e.mode==='in'?'i':'o'),y=e.pwm||z?ym:e.level?yh:yb,x0=X(ta),x1=X(tb);
+   if(e.pwm){pw+=`<rect x="${x0.toFixed(1)}" y="${yh}" width="${Math.max(1,x1-x0).toFixed(1)}" height="${yb-yh}" fill="color-mix(in srgb,var(--cu) 28%,transparent)" stroke="var(--cu)"/>`+(x1-x0>70?`<text x="${((x0+x1)/2).toFixed(1)}" y="${ym+4}" text-anchor="middle" style="fill:var(--ink)">PWM ${(e.pwm.duty*100).toFixed(0)}%</text>`:'');py=null;continue}
+   if(x1-x0<0.4&&x0-lastX<0.6&&py!==null){n++;continue}
+   if(py!==null&&py!==y&&e.t>=v0)d[key]+=`M${x0.toFixed(1)},${py}V${y}`;d[key]+=`M${x0.toFixed(1)},${y}H${x1.toFixed(1)}`;if(x1-x0<0.4&&py!==null&&py!==y)d[key]+=`M${x0.toFixed(1)},${yh}V${yb}`;py=y;lastX=x0}
+  o+=pw+`<path d="${d.z}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="3 4"/><path d="${d.i}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="${d.o}" fill="none" stroke="var(--cu)" stroke-width="2.5"/>`});
+ S.r.resets.forEach(r=>{if(r.t>=v0&&r.t<=v1&&r.t>0)o+=`<line x1="${X(r.t)}" x2="${X(r.t)}" y1="${T0}" y2="${H-22}" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="${X(r.t)+4}" y="${T0+10}" style="fill:var(--warn)">리셋</text>`});
+ if(HX.cur>=v0&&HX.cur<=v1)o+=`<line x1="${X(HX.cur)}" x2="${X(HX.cur)}" y1="${T0}" y2="${H-22}" stroke="var(--good)" stroke-width="1.5"/>`;
+ el.innerHTML=`<svg role="img" aria-label="핀 타이밍도">${o}</svg>`}
+function hxCursor(t,keepSl){const S=HX.sim;if(!S)return;HX.cur=Math.min(S.T,Math.max(0,t));$('hx_view').innerHTML=hxView();$('hxslv').textContent=si(+HX.cur.toPrecision(7),'s',5);if(!keepSl)$('hxsl').value=Math.round((HX.cur-HX.v0)/(HX.v1-HX.v0)*2000);drawHX()}
+function hxZoom(k){const S=HX.sim;if(!S)return;if(k===0){HX.v0=0;HX.v1=S.T}else{const sp=Math.min(S.T,Math.max(1e-5,(HX.v1-HX.v0)*k));let a=HX.cur-sp/2;a=Math.max(0,Math.min(S.T-sp,a));HX.v0=a;HX.v1=a+sp}$('hxrng').textContent=`${si(+HX.v0.toPrecision(6),'s',4)} ~ ${si(+HX.v1.toPrecision(6),'s',4)}`;hxCursor(HX.cur)}
+$('out').addEventListener('input',e=>{if(e.target.id==='hxsl'&&HX.sim)hxCursor(HX.v0+(+e.target.value)/2000*(HX.v1-HX.v0),true)});
+$('out').addEventListener('click',e=>{const t=e.target;if(t.id==='hxzi')hxZoom(.25);else if(t.id==='hxzo')hxZoom(4);else if(t.id==='hxza')hxZoom(0);
+ else if(t.dataset&&t.dataset.hxt!==undefined){hxCursor(+t.dataset.hxt);if(HX.cur<HX.v0||HX.cur>HX.v1)hxZoom(1)}
+ else{const c=t.closest&&t.closest('#hxchart');if(c&&HX.sim){const b=c.getBoundingClientRect(),L=b.width<520?78:128,f=(e.clientX-b.left-L)/(b.width-L-26);if(f>=0&&f<=1)hxCursor(HX.v0+f*(HX.v1-HX.v0))}}});
+T.hex={title:'PIC HEX 실행',wide:true,
+ ctl:()=>`<div class="f"><label for="hx_file">HEX 파일 열기</label><input id="hx_file" class="sel" type="file" accept=".hex,.HEX,.txt,text/plain,application/octet-stream"><small>MPLAB X / XC8이 만든 <code>.hex</code> (프로젝트의 dist/…/production 폴더). 파일은 이 기기 안에서만 읽어요</small></div>
+<details class="help"><summary>HEX 내용을 붙여 넣기</summary><textarea id="hx_txt" class="code" style="min-height:120px" rows="6" spellcheck="false" placeholder=":020000040000FA&#10;:10000000…" aria-label="HEX 내용"></textarea></details>
+<div class="f"><label for="hx_ex">예제</label><select id="hx_ex" class="sel"><option value="">— HEX가 없으면 예제로 먼저 해 보세요 —</option><option value="demo">깜빡이 + 버튼 (RC1 깜빡임, RB4 누르면 RC0 뒤집힘)</option></select></div>
+<div class="f"><label for="hx_dev">칩</label><select id="hx_dev" class="sel">${Object.keys(PIC16F1.DEVS).map(k=>`<option value="${k}">PIC${k} (${PIC16F1.DEVS[k].rom/1024}K 워드${PIC16F1.DEVS[k].ports[1]?', 20핀':', 14핀'})</option>`).join('')}</select></div>
+<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:14px"><input type="checkbox" id="hx_keep" checked style="width:20px;height:20px;accent-color:var(--cu)">이 기기에 기억하기 (다음에 열어도 그대로)</label>
+<h3 class="sub">핀 이름과 입력 시간표</h3><textarea id="hx_pins" class="code" style="min-height:190px" rows="10" spellcheck="false" autocapitalize="off" aria-label="핀 이름과 입력 시간표"></textarea>
+<details class="help"><summary>쓰는 방법</summary><ul>
+<li>한 줄에 핀 하나: <code>RC4 이름: 처음값, 시간=값, …</code>. 이름은 빼도 돼요</li>
+<li>값: <code>0</code> <code>1</code>, 연결 안 됨 <code>Z</code>, 아날로그 전압 <code>2.5V</code></li>
+<li>시간: <code>300</code>(ms), <code>1.5s</code>, <code>200us</code>. 구간 <code>300~1200=0</code>은 그 동안만 0이고 끝나면 앞의 값으로 돌아가요</li>
+<li>출력 핀은 이름만: <code>RC0 LED</code></li>
+<li>리셋(MCLR) 누르기: <code>RESET: 5s</code>. 플래시에 쓴 값은 리셋 뒤에도 남아요</li>
+<li><code>#</code> 뒤는 메모예요</li></ul></details>
+<h3 class="sub">시뮬레이션</h3>${field('hx_T','시뮬레이션 시간','s',2,'s','길수록 계산이 오래 걸려요 (4 MHz에서 10초 ≈ 명령 1000만 개)')}${field('hx_vdd','VDD','V',5,'V')}${field('hx_fx','외부 클럭 (쓰는 경우만)','MZ',4,'MHz','CONFIG가 크리스털/외부 클럭일 때만 써요. 내부 발진기는 OSCCON대로 자동')}
+<div class="f"><label for="hx_watch">RAM 감시 (선택)</label><input id="hx_watch" class="sel" spellcheck="false" placeholder="0x70=상태, 0x20"><small>주소=이름, 쉼표로. 주소는 MPLAB의 .map 파일에서 찾아요</small></div>`,
+ explain:`<p><b>PIC HEX 실행</b>이에요. MPLAB에서 빌드한 <code>.hex</code>를 그대로 넣으면 PIC16F1708의 명령어를 하나씩 실행해요. 실제 칩에 굽는 것과 같은 파일이라, 코드를 고치지 않고 동작을 미리 볼 수 있어요.</p><p>입력 핀이 언제 바뀌는지 시간표에 적으면, 출력 핀이 어떻게 움직이는지 타이밍도로 보여 줘요. 그림을 누르거나 시간 막대를 움직이면 그 순간의 핀과 레지스터를 볼 수 있어요.</p>`,
+ tips:`<p>흉내 내는 것: 명령어 49개 전부, 16단 스택, 인터럽트(섀도 레지스터 포함), 포트(TRIS·LAT·ANSEL·WPU·ODCON), 핀 변화 인터럽트(IOC), INT 핀, 타이머0·1·2·4·6, 내부 발진기 주파수(OSCCON), ADC, 플래시 자기 쓰기(PMCON), 워치독, SLEEP, UART 송신, PWM(듀티와 주파수 표시), 설정 워드.</p><p>흉내 내지 않는 것: I²C·SPI, 비교기, DAC, OPAMP, CLC, COG, 타이머1 게이트, UART 수신 타이밍. 이런 레지스터에 쓰면 결과 위에 알려 줘요.</p><p>시간은 명령어 사이클(4 ÷ Fosc) 단위로 정확해요. 내부 발진기의 실제 오차(±수 %)와 핀의 전압·전류는 여기서 따지지 않아요. 전류와 전압은 가상 MCU 탭이나 회로 편집기에서 보세요.</p><p>C 코드를 바로 돌려 보고 싶으면 가상 MCU 탭을 쓰세요. 구조체, 포인터, 인터럽트가 있는 코드는 MPLAB에서 빌드한 HEX를 여기에 넣으면 돼요.</p>`,
+ run(){const tx=$('hx_txt').value.trim();if(tx&&tx!==HX.txt){HX.txt=tx;hxSet(tx,'붙여 넣은 HEX')}
+  if(!HX.hex)return {out:head('PIC HEX 실행','—','HEX 파일을 열거나 예제를 골라 주세요','bad'),steps:['왼쪽에서 <b>HEX 파일 열기</b>를 누르거나, 예제를 골라 주세요.','MPLAB X에서는 빌드(망치 아이콘) 뒤 프로젝트 폴더의 <code>dist/default/production/*.hex</code>에 있어요.']};
+  if(!$('hx_pins').value.trim()){HX.tpl=hxTemplate($('hx_dev').value);$('hx_pins').value=HX.tpl}
+  const p={dev:$('hx_dev').value,vdd:g('hx_vdd'),fx:g('hx_fx'),T:g('hx_T'),pins:$('hx_pins').value,watch:$('hx_watch').value};
+  if(!(p.vdd>0&&p.T>0&&p.fx>0&&p.T<=600))return {out:head('PIC HEX 실행','—','시간(600초 이하), VDD, 클럭을 확인해 주세요','bad'),steps:[]};
+  const key=JSON.stringify(p)+HX.hex.length+HX.name;
+  if(HX.key!==key){HX.key=key;try{HX.sim=hxRun(p);HX.err=null;const S=HX.sim;if(!(HX.v1<=S.T&&HX.v1>HX.v0)||HX.Tp!==S.T){HX.v0=0;HX.v1=S.T}if(HX.cur>S.T||HX.fresh){HX.cur=S.T;HX.fresh=false}HX.Tp=S.T}catch(e){HX.sim=null;HX.err=e}hxSave()}
+  if(HX.err||!HX.sim)return {out:`<div class="cerr"><b>HEX를 실행할 수 없어요</b> ${esc(HX.err?HX.err.message:'')}</div>`,steps:[]};
+  const S=HX.sim,m=S.mcu,cf=m.config(),nm=S.ps.names,evs=S.r.events.filter(e=>e.t>0),outEv=evs.filter(e=>S.rows.includes(e.pin)&&(e.mode==='out'||e.mode==='od'));
+  const errs=[...S.ps.errs,...S.info.warn].map(x=>`<li>${x}</li>`).join('')+[...m.warn.values()].slice(0,10).map(w=>`<li>${si(+w.t.toPrecision(5),'s',4)}: ${esc(w.m)}</li>`).join('')+(S.r.limit?`<li>명령 수가 너무 많아 ${si(+S.T.toPrecision(4),'s')}에서 멈췄어요. 시뮬레이션 시간을 줄여 주세요</li>`:'');
+  const flash=m.flashLog.length?`<h3 class="sub">플래시에 쓴 내용</h3><div class="con">${m.flashLog.map(f=>`<span>${si(+f.t.toPrecision(6),'s',5)}</span>  ${f.op==='erase'?`행 지움 0x${f.addr.toString(16).toUpperCase().padStart(4,'0')}~0x${(f.addr+31).toString(16).toUpperCase().padStart(4,'0')}`:'기록 '+f.words.map(([a,w])=>`[0x${a.toString(16).toUpperCase().padStart(4,'0')}]=0x${w.toString(16).toUpperCase().padStart(4,'0')}`).join(' ')}`).join('\n')}</div>`:'';
+  const ser=m.serial.length?`<h3 class="sub">UART 송신 (TX)</h3><div class="con">${esc(m.serial.map(s=>s.b===10||s.b===13||(s.b>=32&&s.b<127)?String.fromCharCode(s.b):`\\x${s.b.toString(16).padStart(2,'0')}`).join(''))}</div>`:'';
+  const out=`${errs?`<ul class="mwarn">${errs}</ul>`:''}${head(`PIC${p.dev} · ${esc(HX.name)}`,si(+S.T.toPrecision(4),'s'),`출력 변화 ${outEv.length}번 · 클럭 ${si(m.fosc,'Hz')} · 인터럽트 ${m.irqCount||0}번${S.r.resets.length?` · 리셋 ${S.r.resets.length}번`:''}`,S.r.resets.some(r=>r.k!=='mclr')?'bad':'ok')}
+<div class="chart" id="hxchart" style="height:${6+S.rows.length*34+26}px;cursor:crosshair;touch-action:pan-y"></div>
+<p class="lg"><span style="color:var(--cu)">━ 출력</span>　<span style="color:var(--ink)">━ 입력</span>　<span style="color:var(--mute)">┅ 떠 있음 · 아날로그</span>　<span style="color:var(--good)">┃ 보는 시점</span></p>
+<div class="tsl"><label for="hxsl">시간 <b id="hxslv">${si(+HX.cur.toPrecision(7),'s',5)}</b></label><input type="range" id="hxsl" min="0" max="2000" value="${Math.round((HX.cur-HX.v0)/(HX.v1-HX.v0)*2000)}" aria-label="시간"></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px"><button class="btn" type="button" id="hxzi">확대</button><button class="btn" type="button" id="hxzo">축소</button><button class="btn" type="button" id="hxza">전체 보기</button><span class="lg" id="hxrng" style="color:var(--mute)">${si(+HX.v0.toPrecision(6),'s',4)} ~ ${si(+HX.v1.toPrecision(6),'s',4)}</span></div>
+<div id="hx_view">${hxView()}</div>${flash}${ser}`;
+  const st=[`HEX: 프로그램 ${S.info.used}워드 / ${m.prog.length}워드 (${(S.info.used/m.prog.length*100).toFixed(1)}%)`,
+   `설정 워드: 발진기 <code>${cf.FOSC}</code>, 워치독 <code>${cf.WDTE}</code>, MCLR <code>${cf.MCLRE}</code>, 스택 넘침 리셋 <code>${cf.STVREN}</code>, 플래시 쓰기 보호 <code>${cf.WRT}</code>, LVP <code>${cf.LVP}</code>`,
+   `끝날 때 클럭 <code>${si(m.fosc,'Hz')}</code> → 명령어 사이클 1개 = <code>${si(4/m.fosc,'s')}</code>. ${m.sleeping?'마지막에 SLEEP 상태였어요.':''} 실행한 사이클 ${m.cycles.toLocaleString()}개 (계산 ${Math.round(S.ms)} ms)`];
+  if(outEv.length){st.push('출력 핀 변화 (누르면 그 시점으로 가요):');const pv={};S.rows.forEach(pn=>pv[pn]=S.segs[pn][0]);
+   outEv.slice(0,80).forEach(e=>st.push(`<button class="btn" type="button" data-hxt="${e.t}" style="min-height:0;padding:2px 10px;font:500 14px 'IBM Plex Mono',monospace">${si(+e.t.toPrecision(7),'s',5)}</button> <b>${e.pin}</b>${nm[e.pin]?' '+esc(nm[e.pin]):''} → ${hxLv(e)}`));if(outEv.length>80)st.push(`… 외 ${outEv.length-80}번`)}
+  else st.push('출력 핀이 시뮬레이션 동안 바뀌지 않았어요. 입력 시간표나 시뮬레이션 시간을 확인해 주세요.');
+  return {out,steps:st,explain:this.explain,tips:this.tips}}};
+/*HEXTAB-END*/
 function mApply(t){const pi=+$('mc_p').value;
  if(t.id==='mc_ex'){const ex=MEX[t.value];if(!ex)return;$('mc_p').value=ex.mcu;mProf(ex.mcu,ex.inP,ex.outP);$('mc_it').value=ex.inT;$('mc_ot').value=ex.outT;$('mc_sch').value=ex.sch;$('mc_code').value=ex.code;t.value='';return}
  if(t.id==='mc_p'){mProf(pi,$('mc_in').value,$('mc_out').value);return}
@@ -919,7 +1370,7 @@ const host=$('ctls');
 for(const k in T){const d=document.createElement('div');d.id='c_'+k;d.innerHTML=T[k].ctl()+`<button class="btn" type="button" data-reset="${k}">기본값으로</button>`;d.hidden=true;host.appendChild(d);DEF[k]=d.innerHTML}
 function show(k){if(!T[k])k='ohm';cur=k;document.querySelector('main .grid').classList.toggle('wide',!!T[k].wide);for(const t in T)$('c_'+t).hidden=t!==k;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));$('ctlTitle').textContent=T[k].title+' 값 입력';$('explain').innerHTML=T[k].explain;$('tips').innerHTML=T[k].tips;update()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){history.replaceState(null,'','#'+b.dataset.t);show(b.dataset.t)}});
-let mcT=0;host.addEventListener('input',e=>{if(e.target.id==='mc_code'||e.target.id==='mc_sch'){clearTimeout(mcT);mcT=setTimeout(update,e.target.id==='mc_code'?600:300);return}update()});
+let mcT=0;host.addEventListener('input',e=>{if(e.target.id==='hx_file')return;if(/^hx_(pins|txt|watch)$/.test(e.target.id)){clearTimeout(mcT);mcT=setTimeout(update,700);return}if(e.target.id==='mc_code'||e.target.id==='mc_sch'){clearTimeout(mcT);mcT=setTimeout(update,e.target.id==='mc_code'?600:300);return}update()});
 host.addEventListener('keydown',e=>{const t=e.target;if(t.id==='mc_code'&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();const a=t.selectionStart,b=t.selectionEnd;t.value=t.value.slice(0,a)+'    '+t.value.slice(b);t.selectionStart=t.selectionEnd=a+4;clearTimeout(mcT);mcT=setTimeout(update,600)}});
 host.addEventListener('change',e=>{const t=e.target;if(t.id==='lC')$('lVf').value=LEDS[+t.value][1];
  if(t.id==='mD'){const d=MD[+t.value];if(d[1])document.querySelector(`input[name=mDt][value=${d[1]}]`).checked=true;if(d[2])setv('mVz',d[2])}
@@ -928,6 +1379,7 @@ host.addEventListener('change',e=>{const t=e.target;if(t.id==='lC')$('lVf').valu
  if(t.id==='led5_c'){$('led5_Vf').value=LEDS[+t.value][1]}
  if(t.id==='mM'){const m=MM[+t.value];if(m[1]){setv('mVth',m[1]);setv('mRds',m[2]);setv('mVgm',m[3])}}
  if(t.id&&t.id.startsWith('mc_'))mApply(t);
+ if(t.id&&t.id.startsWith('hx_')){hxApply(t);if(t.id==='hx_file')return}
  update()});
 document.addEventListener('click',e=>{const t=e.target;if(t.dataset.reset){$('c_'+t.dataset.reset).innerHTML=DEF[t.dataset.reset];update()}
  if(t.id==='apply'){setv('dR1',+t.dataset.r1);setv('dR2',+t.dataset.r2);update()}
@@ -954,6 +1406,7 @@ document.addEventListener('keydown',e=>{if(e.target.id==='myPw'&&e.key==='Enter'
 (async()=>{let s=null;try{s=JSON.parse(localStorage.getItem('cc_mykey')||'null')}catch(_){}if(!s||!MYENC)return;
  if(s.iv!==MYENC.iv){try{localStorage.removeItem('cc_mykey')}catch(_){}return}
  try{await myTry(null,s.k);if(cur==='my')show('my')}catch(_){try{localStorage.removeItem('cc_mykey')}catch(_){}}})();
+try{const s=JSON.parse(localStorage.getItem('cc_hex')||'null');if(s&&s.hex){HX.hex=s.hex;HX.name=s.name||'저장된 HEX';if(s.dev&&PIC16F1.DEVS[s.dev])$('hx_dev').value=s.dev;$('hx_pins').value=s.pins||'';if(s.T)$('hx_T').value=s.T;if(s.watch)$('hx_watch').value=s.watch}}catch(_){}
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
 show(location.hash.slice(1));
 }

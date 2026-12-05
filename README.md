@@ -1,6 +1,6 @@
 # 회로 계산기
 
-회로 설계 입문용 계산기 (옴의 법칙, 전압 분배, LED 저항, RC 필터, 내 회로, 부품 선정, 가상 MCU).
+회로 설계 입문용 계산기 (옴의 법칙, 전압 분배, LED 저항, RC 필터, 내 회로, 부품 선정, 가상 MCU, PIC HEX 실행).
 
 계산기 본체는 `web/index.html` 한 파일이에요. 이것만 고치면 아래 두 가지가 자동으로 만들어져요.
 
@@ -13,6 +13,18 @@
 - `fonts/` — 내장 폰트 (IBM Plex Sans KR, IBM Plex Mono, 공통)
 - `tools/encrypt-my.mjs` — 내 회로 암호화 도구
 - `main`에 push하면 GitHub Actions가 바뀐 쪽을 빌드해 Releases에 올려요.
+
+## PIC HEX 실행
+
+MPLAB X / XC8이 만든 `.hex`를 열면 PIC16F1708(1704·1705·1709 포함)의 명령어를 하나씩 실행해서 핀 타이밍도를 보여 줘요.
+에뮬레이터는 `web/index.html`의 `PICEMU-BEGIN` ~ `PICEMU-END` 블록(`PIC16F1`)이고, 탭 화면은 `HEXTAB-BEGIN` ~ `HEXTAB-END`예요.
+HEX 파일은 브라우저 안에서만 읽고(원하면 localStorage에 기억), 저장소에는 올리지 않아요.
+
+```
+node tools/test-pic.mjs            # 에뮬레이터 검사 (명령어, 인터럽트, 타이머, 플래시 쓰기 등)
+node tools/test-pic.mjs my.hex     # 내 HEX를 2초 돌려 보기
+node tools/make-demo-hex.mjs       # 탭의 공개 예제 HEX 다시 만들기 (tools/pic-asm.mjs 어셈블러 사용)
+```
 
 ## 내 회로 (비밀번호 잠금)
 
