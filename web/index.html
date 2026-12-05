@@ -967,18 +967,34 @@ const KD={
  OPTO:{nm:'포토커플러',pre:'U',ps:[['Vf','LED 순방향 전압','V',1.2],['If','Vf일 때 전류','A',.01],['CTR','전류 전달비 CTR','%',100]]},
  CMC:{nm:'커먼모드 초크',pre:'L',ps:[['L','인덕턴스 (한 권선)','H',47e-6],['Lk','누설 인덕턴스','H',.47e-6],['Rdc','직류 저항 (한 권선)','Ω',.5],['Isat','포화 전류 (0=검사 안 함)','A',0]]},
  MCU:{nm:'MCU 출력 (H/L)',pre:'H',ps:[['Vh','HIGH 전압','V',5],['Vl','LOW 전압','V',0],['Ro','출력 저항','Ω',25]],one:[-4,0]},
+ REG:{nm:'레귤레이터 (벅·벅부스트·LDO)',pre:'U',ps:[['ty','방식','','buck',[['buck','벅 (강압)'],['bb','벅부스트 (승강압)'],['ldo','LDO (리니어)']]],['Vout','출력 전압','V',5],['Imax','최대 출력 전류','A',.5],['eff','효율 (스위칭 방식)','%',90],['Iq','무부하 소모 전류 Iq','A',1e-5],['Vmin','동작 시작 입력 전압','V',4.5],['Vmax','최대 입력 전압','V',28],['drop','드롭아웃 전압','V',.3]]},
+ DLY:{nm:'지연 타이머 IC (LTC6994)',pre:'U',ps:[['mode','동작','','r',[['r','-1: 상승만 지연'],['f','-1: 하강만 지연'],['b','-2: 양쪽 지연']]],['Rset','RSET (50k~800k)','Ω',2e5],['N','NDIV (DIV 핀 설정)','',512,[1,8,64,512,4096,32768,262144,2097152].map(n=>[n,String(n)])],['inv','출력 반전 (-2 POL)','',0,[[0,'안 함'],[1,'반전']]],['Iq','소모 전류','A',7e-5]]},
+ LOAD:{nm:'소모 전류 부하 (MCU 전원 등)',pre:'U',ps:[['mode','상태','','run',[['run','동작 (RUN)'],['slp','슬립 (SLEEP)']]],['Irun','동작 전류','A',5e-4],['Islp','슬립 전류','A',5e-7],['Vmin','최소 동작 전압','V',2.3]]},
  TP:{nm:'테스트 포인트',pre:'TP',ps:[],one:[4,0]},
  TXT:{nm:'글자',ps:[],one:[4,0]}};
-const BASIC=['R','C','L','V','RAIL','G','SW','SPDT','D','Z','LED','NPN','PNP','NMOS','PMOS','OA','OPTO','MCU','TP','I','CMC','TXT'];
+const BASIC=['R','C','L','V','RAIL','G','SW','SPDT','D','Z','LED','NPN','PNP','NMOS','PMOS','OA','OPTO','MCU','TP','I','CMC','REG','DLY','LOAD','TXT'];
 const MODELS=[
  ['NPN','2N3904',{beta:150,Vbe:.65}],['NPN','2N2222A',{beta:150,Vbe:.62}],['PNP','2N3906',{beta:150,Vbe:.65}],
  ['NMOS','2N7000',{Vth:2.1,Rds:1.2,Vgs:10}],['NMOS','IRLZ44N',{Vth:1.5,Rds:.022,Vgs:10}],['NMOS','AO3400A',{Vth:1,Rds:.033,Vgs:4.5}],
- ['OA','LM358 (5 V 단전원)',{gain:1e5,Vhi:3.5,Vlo:.02}],['OA','이상적 ±15 V',{gain:1e5,Vhi:15,Vlo:-15}]];
+ ['OA','LM358 (5 V 단전원)',{gain:1e5,Vhi:3.5,Vlo:.02}],['OA','이상적 ±15 V',{gain:1e5,Vhi:15,Vlo:-15}],
+ ['OA','LT6003 (Iq 1 µA, 5 V 레일투레일)',{gain:1e5,Vhi:4.95,Vlo:.05}],['OA','LTC2063 (Iq 2 µA, 제로드리프트)',{gain:1e6,Vhi:4.97,Vlo:.03}],['OA','MCP6001 (Iq 100 µA)',{gain:1e5,Vhi:4.97,Vlo:.03}],['OA','LTC1540 비교기 (Iq 0.3 µA)',{gain:1e5,Vhi:4.9,Vlo:.05}],
+ ['OPTO','MOCD207M (2채널, CTR 최소 100%)',{Vf:1.25,If:.03,CTR:100}],['OPTO','MOCD207M (CTR 대표 200%)',{Vf:1.25,If:.03,CTR:200}],
+ ['NMOS','IRLML6344 (30 V 5 A, 29 mΩ@4.5 V)',{Vth:.8,Rds:.029,Vgs:4.5}],['NMOS','IRLML2502 (20 V 4.2 A, 45 mΩ@4.5 V)',{Vth:.9,Rds:.045,Vgs:4.5}],['NMOS','Si2302CDS (20 V 2.6 A, 57 mΩ@4.5 V)',{Vth:.65,Rds:.057,Vgs:4.5}],['NMOS','BSS138 (50 V 0.2 A, 신호용)',{Vth:1.3,Rds:1,Vgs:4.5}],
+ ['PMOS','IRLML6402 (-20 V 3.7 A, 65 mΩ@4.5 V)',{Vth:.55,Rds:.065,Vgs:4.5}],['PMOS','DMG2305UX (-20 V 4.2 A, 52 mΩ@4.5 V)',{Vth:.7,Rds:.052,Vgs:4.5}],['PMOS','AO3407A (-30 V 4.3 A, 48 mΩ@10 V)',{Vth:1.9,Rds:.048,Vgs:10}],
+ ['NPN','BC817-40 (45 V 0.5 A, hFE 250~600)',{beta:300,Vbe:.62}],['NPN','SS8050 (25 V 1.5 A)',{beta:200,Vbe:.6}],['PNP','BC807-40 (-45 V 0.5 A)',{beta:300,Vbe:.62}],['PNP','SS8550 (-25 V 1.5 A)',{beta:200,Vbe:.6}],
+ ['REG','MP2338GTL (벅 4.5~28 V, 3 A, Iq 160 µA)',{ty:'buck',Vout:5,Imax:3,eff:90,Iq:1.6e-4,Vmin:4.5,Vmax:28,drop:.5}],
+ ['REG','LT8606 (벅 3~42 V, 0.35 A, Iq 2.5 µA)',{ty:'buck',Vout:5,Imax:.35,eff:90,Iq:2.5e-6,Vmin:3,Vmax:42,drop:.3}],['REG','LT8607 (벅 3~42 V, 0.75 A, Iq 2.5 µA)',{ty:'buck',Vout:5,Imax:.75,eff:90,Iq:2.5e-6,Vmin:3,Vmax:42,drop:.3}],
+ ['REG','LTC3642-5 (벅 4.5~45 V, 50 mA, Iq 12 µA)',{ty:'buck',Vout:5,Imax:.05,eff:85,Iq:1.2e-5,Vmin:4.5,Vmax:45,drop:.3}],
+ ['REG','LTC3130-1 (벅부스트 2.4~25 V, 0.6 A, Iq 1.2 µA)',{ty:'bb',Vout:5,Imax:.6,eff:90,Iq:1.2e-6,Vmin:2.4,Vmax:25,drop:0}],
+ ['REG','LT3008-5 (LDO ~45 V, 20 mA, Iq 3 µA)',{ty:'ldo',Vout:5,Imax:.02,eff:100,Iq:3e-6,Vmin:2,Vmax:45,drop:.3}],['REG','HT7550-1 (LDO ~30 V, 100 mA, Iq 2.5 µA)',{ty:'ldo',Vout:5,Imax:.1,eff:100,Iq:2.5e-6,Vmin:2,Vmax:30,drop:.1}],
+ ['DLY','LTC6994-1 (상승 엣지만 지연)',{mode:'r'}],['DLY','LTC6994-1 (하강 엣지만 지연)',{mode:'f'}],['DLY','LTC6994-2 (양쪽 엣지 지연)',{mode:'b'}],
+ ['LOAD','PIC16F1708 (5 V, 4 MHz 동작 약 0.5 mA)',{Irun:5e-4,Islp:5e-7,Vmin:2.3}],['LOAD','PIC16LF1708 (3 V, 4 MHz 약 0.13 mA, 슬립 50 nA)',{Irun:1.3e-4,Islp:5e-8,Vmin:1.8}],['LOAD','PIC32MM0064GPL020 (3.3 V, 8 MHz 약 2.5 mA, 슬립 0.5 µA)',{Irun:2.5e-3,Islp:5e-7,Vmin:2}],
+ ['MCU','PIC32MM GPL 핀 (3.3 V)',{Vh:3.3,Vl:0,Ro:60}]];
 function models(){const o=MODELS.map(([k,nm,q])=>({k,nm,q:{...q,pn:nm.split(' ')[0]}}));
  for(const d of MD)if(d[1])o.push(d[1]==='z'?{k:'Z',nm:d[0],q:{Vz:d[2],pn:d[0].split(' ')[0]}}:{k:'D',nm:d[0],q:{Vf:.7,pn:d[0].split(' ')[0]}});
  for(const m of MM)if(m[1])o.push({k:'PMOS',nm:m[0].split(' (')[0],q:{Vth:m[1],Rds:m[2],Vgs:m[3]>=20?10:4.5,pn:m[0].split(' ')[0]}});
  for(const x of OP)if(x[1])o.push({k:'OPTO',nm:x[0].split(' (')[0],q:{Vf:x[1],If:x[2]/1000,CTR:x[4],pn:x[0].split(' ')[0]}});
- LEDS.forEach((l,i)=>o.push({k:'LED',nm:'LED '+l[0],q:{Vf:l[1],col:i}}));return o}
+ LEDS.forEach((l,i)=>o.push({k:'LED',nm:'LED '+l[0],q:{Vf:l[1],col:i}}));for(const m of MCUP)o.push({k:'MCU',nm:m.nm+' 핀 ('+m.vdd+' V)',q:{Vh:m.vdd,Vl:0,Ro:m.ro,pn:m.nm}});return o}
 function bomParts(){const o=[];for(const b of BOM){const v=pv(b.val);if(!(v>0))continue;if(b.kind==='저항'){const m=/([\d.]+)(?:\/([\d.]+))?\s*W/.exec(b.rate||'');o.push({k:'R',nm:`${b.val} ${b.size||''}`,q:{R:v,Pmax:m?+m[1]/(+m[2]||1):0,pn:(b.size||'').split(' ')[0]}})}
   else{const m=/([\d.]+)\s*V/.exec(b.rate||'');o.push({k:'C',nm:`${b.val} ${b.rate||''} ${b.kind}`,q:{C:v,Vmax:m?+m[1]:0,pn:b.kind}})}}return o}
 function myParts(){const o=[];for(const c of CMC)if(c[1])o.push({k:'CMC',nm:c[0],q:{L:c[1].L*1e-6,Lk:c[1].K*1e-6,Rdc:c[1].R,Isat:c[1].Is,pn:c[0].split(' ')[0]}});
@@ -1001,8 +1017,10 @@ function terms(p){const L=geo(p).len,s=p.f?-1:1;switch(p.k){
  case 'OA':{const h=(p.p.h||2)*s;return [pt(p,0,h),pt(p,0,-h),[p.x2,p.y2]]}
  case 'OPTO':return [[p.x1,p.y1],pt(p,0,-4*s),[p.x2,p.y2],pt(p,L,-4*s)];
  case 'CMC':return [[p.x1,p.y1],[p.x2,p.y2],pt(p,0,-4*s),pt(p,L,-4*s)];
+ case 'REG':return [[p.x1,p.y1],[p.x2,p.y2],pt(p,L/2,-4*s)];
+ case 'DLY':return [[p.x1,p.y1],[p.x2,p.y2],pt(p,L/2,4*s),pt(p,L/2,-4*s)];
  default:return [[p.x1,p.y1],[p.x2,p.y2]]}}
-const TN={NPN:['B','C','E'],PNP:['B','C','E'],NMOS:['G','D','S'],PMOS:['G','D','S'],OA:['−','+','출력'],OPTO:['A','K','C','E'],SPDT:['공통','A','B']};
+const TN={NPN:['B','C','E'],PNP:['B','C','E'],NMOS:['G','D','S'],PMOS:['G','D','S'],OA:['−','+','출력'],OPTO:['A','K','C','E'],SPDT:['공통','A','B'],REG:['IN','OUT','GND'],DLY:['IN','OUT','V+','GND']};
 function defs(k){const q={};for(const [key,,,d] of KD[k].ps||[])q[key]=d;if(k==='SW')q.on=0;if(k==='SPDT')q.pos=0;if(k==='MCU')q.st='H';if(k==='LED')q.col=0;if(k==='TXT')q.txt='메모';return q}
 function newName(k){const pre=KD[k].pre;if(!pre)return '';let n=1;const used=new Set(S.parts.map(p=>p.nm));while(used.has(pre+n))n++;return pre+n}
 function mk(k,x1,y1,x2,y2,q,f){const p={id:nid++,k,x1,y1,x2,y2,f:f?1:0,p:{...defs(k),...(q||{})}};if(k!=='W')p.nm=newName(k);return p}
@@ -1035,6 +1053,9 @@ function emit(p,n,E,NN){const q=p.p;switch(p.k){
  case 'OA':E.push({t:'OA',n:[n[1],n[0],n[2]],A:Math.max(q.gain,1),hi:Math.max(q.Vhi,q.Vlo+.01),lo:q.Vlo,o:p});break;
  case 'OPTO':{const x=NN(),bb=NN(),B=100,vs={t:'V',a:x,b:n[1],f:()=>0,o:p};E.push({t:'D',a:n[0],b:x,Vf:q.Vf,Iref:Math.max(q.If,1e-9),o:p},vs,{t:'Q',n:[n[2],bb,n[3]],sg:1,beta:B,Vbe:.65,o:p},{t:'F',a:n[2],b:bb,g:q.CTR/100/(B+1),c:vs,o:p},{t:'R',a:bb,b:n[3],v:1e7,o:p});break}
  case 'CMC':{const s=stOf(p),M=Math.max(0,q.L-(q.Lk||0)),r=Math.max(q.Rdc||0,1e-6),a={t:'L',a:n[0],b:n[1],v:q.L,r,st:s,sk:'ip',M,o:p},b={t:'L',a:n[2],b:n[3],v:q.L,r,st:s,sk:'ip2',M,o:p};a.m=b;b.m=a;E.push(a,b);break}
+ case 'REG':E.push({t:'RG',n:[n[0],n[2],n[1]],q,o:p});break;
+ case 'DLY':{const s=stOf(p);if(s.out===undefined){s.out=0;s.L=0;s.pend=null}E.push({t:'I',a:n[2],b:n[3],f:()=>q.Iq,o:p},{t:'SR',a:n[1],hi:n[2],lo:n[3],st:s,inn:n[0],q,o:p});break}
+ case 'LOAD':E.push({t:'NL',a:n[0],b:n[1],q,o:p});break;
  case 'MCU':if(q.st!=='Z'){const x=NN();E.push({t:'V',a:x,b:-1,f:()=>q.st==='H'?q.Vh:q.Vl,o:p},{t:'R',a:x,b:n[0],v:Math.max(q.Ro,1e-3),o:p})}break}}
 function build(){const P=S.parts,idx=new Map(),pts=[];
  const pi=(x,y)=>{const k=x+','+y;let i=idx.get(k);if(i===undefined){i=pts.length;idx.set(k,i);pts.push([x,y])}return i};
@@ -1053,14 +1074,14 @@ function build(){const P=S.parts,idx=new Map(),pts=[];
  const els=[],NN=()=>nn++;let err='';
  for(const p of P)p.nd=p.tp.map(node);
  for(const p of P){p.m=null;if(p.k==='W'||p.k==='TXT'){p.e=[];continue}const s0=els.length;emit(p,p.nd,els,NN);p.e=els.slice(s0)}
- let N=nn;for(const e of els)if(e.t==='V'||e.t==='L'||e.t==='OA')e.k=N++;
+ let N=nn;for(const e of els)if(e.t==='V'||e.t==='L'||e.t==='OA'||e.t==='RG')e.k=N++;
  for(const e of els)if(e.t==='V'&&e.a===e.b&&!(e.o.k==='OPTO'))err=`${e.o.nm||'전압원'}: 양쪽 단자가 배선으로 바로 이어져 있어요 (단락).`;
  const adj=pts.map(()=>[]);segs.forEach((s,j)=>{adj[s.a].push(j);adj[s.b].push(j)});
  const seen=new Uint8Array(pts.length),order=[],st=[];for(const p of P)if(p.k==='G')st.push(p.tp[0]);for(let i=0;i<pts.length;i++)st.push(i);
  for(const s0 of st){if(seen[s0]||!adj[s0].length)continue;seen[s0]=1;const q=[s0];for(let h=0;h<q.length;h++){const u=q[h];for(const j of adj[u]){const s=segs[j],v=s.a===u?s.b:s.a;if(seen[v])continue;seen[v]=1;order.push([v,u,s]);q.push(v)}}}
  const lab=new Map();for(const s of segs){const r=find(s.a),a=pts[s.a],b=pts[s.b],l=Math.hypot(b[0]-a[0],b[1]-a[1]),c=lab.get(r);if(!c||l>c.l)lab.set(r,{l,x:(a[0]+b[0])/2,y:(a[1]+b[1])/2,n:node(s.a),h:a[1]===b[1]})}
- let fmax=0;for(const p of P)if((p.k==='V'||p.k==='RAIL')&&p.p.wave!=='dc')fmax=Math.max(fmax,+p.p.f||0);
- const old=ck;ck={els,nn,N,nl:els.some(e=>'DQM'.includes(e.t)||e.t==='OA'),dyn:fmax>0||els.some(e=>e.t==='C'||e.t==='L'),segs,pts,deg,order,lab:[...lab.values()].filter(l=>l.n>=0),err,warn,inj:new Float64Array(pts.length),acc:new Float64Array(pts.length),fmax};
+ let fmax=0;for(const p of P){if((p.k==='V'||p.k==='RAIL')&&p.p.wave!=='dc')fmax=Math.max(fmax,+p.p.f||0);if(p.k==='DLY')fmax=Math.max(fmax,1/(dlyT(p.p)*4))}
+ const old=ck;ck={els,nn,N,nl:els.some(e=>'DQM'.includes(e.t)||['OA','RG','NL'].includes(e.t)),dyn:fmax>0||els.some(e=>e.t==='C'||e.t==='L'),segs,pts,deg,order,lab:[...lab.values()].filter(l=>l.n>=0),err,warn,inj:new Float64Array(pts.length),acc:new Float64Array(pts.length),fmax};
  if(!old||old.N!==N)X=null;
  traces=[];const CL=['#2f6bff','#e5322d','#1f9d45','#f5841f','#a23cc8','#12a5a5','#c8a000','#d6409f'];let ci=0;
  const tr=(key,nm,u,get)=>{let b=SCB.get(key);if(!b){b=[];SCB.set(key,b)}traces.push({nm,u,get,buf:b,col:CL[ci++%CL.length],lo:Infinity,hi:-Infinity})};
@@ -1068,6 +1089,13 @@ function build(){const P=S.parts,idx=new Map(),pts=[];
  for(const k of [...SCB.keys()])if(!traces.some(t=>t.buf===SCB.get(k)))SCB.delete(k);
  dirty=false}
 const vn=i=>i<0||!X?0:X[i];
+const loadI=(q,v)=>{const I=q.mode==='slp'?q.Islp:q.Irun,vm=Math.max(+q.Vmin||0,.2);return I*Math.max(0,Math.min(1,(v-vm*.8)/(vm*.2)))+v*1e-9};
+/* 레귤레이터 평균 모델: [입력 전류, 출력 방정식 잔차]. a=[Vin,Vgnd,Vout,출력 가지 전류(나가는 방향 음수)] */
+function regF(q,a){const vin=a[0]-a[1],io=-a[3],en=Math.max(0,Math.min(1,(vin-q.Vmin)/.1+1)),vs=+q.Vout,vt=en*(q.ty==='bb'?vs:Math.min(vs,Math.max(vin-(+q.drop||0),0)));
+ const iq=(+q.Iq||0)*Math.max(0,Math.min(1,vin/Math.max(q.Vmin,.1))),iin=q.ty==='ldo'?io+iq:vt*io/(Math.max(+q.eff||90,5)/100*Math.max(vin,.5))+iq;return [iin,a[2]-a[1]-vt+io*.02]}
+function dlyT(q){return (+q.N||1)*(+q.Rset||5e4)/5e4*1e-6}
+function dlyStep(e,x,t){const V=i=>i<0?0:x[i],s=e.st,vdd=V(e.hi)-V(e.lo),vi=V(e.inn)-V(e.lo);if(vi>.55*vdd+.185)s.L=1;else if(vi<.48*vdd-.155)s.L=0;
+ if(s.L===s.out){s.pend=null;return}const m=e.q.mode,del=m==='b'||(m==='r'&&s.L===1)||(m==='f'&&s.L===0);if(!del){s.out=s.L;s.pend=null;return}if(s.pend===null||s.pend===undefined)s.pend=t;if(t-s.pend>=dlyT(e.q)*.999){s.out=s.L;s.pend=null}}
 const iQ=(e,vc,vb,ve)=>{const s=e.sg,r=qI(e,[s*vc,s*vb,s*ve]);return [s*r[0],s*r[1],s*r[2]]};
 function solve(c,x0,dt,t){const N=c.N,nn=c.nn;const x=x0&&x0.length===N?Float64Array.from(x0):new Float64Array(N);let ok=false;const V=i=>i<0?0:x[i];
  const maxIt=dt>0?150:800;
@@ -1080,6 +1108,11 @@ function solve(c,x0,dt,t){const N=c.N,nn=c.nn;const x=x0&&x0.length===N?Float64A
    case 'V':case 'L':{const k=e.k,a=e.a,b=e.b;if(a>=0){F[a]+=x[k];J[a][k]+=1;J[k][a]+=1}if(b>=0){F[b]-=x[k];J[b][k]-=1;J[k][b]-=1}F[k]+=V(a)-V(b);
     if(e.t==='V')F[k]-=e.f(t);else{F[k]-=e.r*x[k];J[k][k]-=e.r;if(dt>0){const g=e.v/dt;F[k]-=g*(x[k]-e.st[e.sk]);J[k][k]-=g;if(e.m){const gm=e.M/dt,o=e.m;F[k]-=gm*(x[o.k]-o.st[o.sk]);J[k][o.k]-=gm}}}break}
    case 'D':{const r=dI(e,V(e.a)-V(e.b));two(e.a,e.b,r[0],r[1]);break}
+   case 'SR':{const b=(e.st.out^(+e.q.inv?1:0))?e.hi:e.lo;two(e.a,b,(V(e.a)-V(b))/30,1/30);break}
+   case 'NL':{const v=V(e.a)-V(e.b),h=1e-5,i0=loadI(e.q,v);two(e.a,e.b,i0,(loadI(e.q,v+h)-i0)/h+1e-12);break}
+   case 'RG':{const [vi,g,o]=e.n,k=e.k,a=[V(vi),V(g),V(o),x[k]],r0=regF(e.q,a),ix=[vi,g,o,k],h=1e-6;
+    if(vi>=0)F[vi]+=r0[0];if(g>=0)F[g]-=r0[0]+x[k];if(o>=0){F[o]+=x[k];J[o][k]+=1}if(g>=0)J[g][k]-=1;F[k]+=r0[1];
+    for(let m=0;m<4;m++){if(ix[m]<0)continue;const a2=a.slice();a2[m]+=h;const r1=regF(e.q,a2),d0=(r1[0]-r0[0])/h,d1=(r1[1]-r0[1])/h;if(vi>=0)J[vi][ix[m]]+=d0;if(g>=0)J[g][ix[m]]-=d0;J[k][ix[m]]+=d1}break}
    case 'F':{const k=e.c.k,i=e.g*x[k];if(e.a>=0){F[e.a]+=i;J[e.a][k]+=e.g}if(e.b>=0){F[e.b]-=i;J[e.b][k]-=e.g}break}
    case 'OA':{const [p,n,o]=e.n,k=e.k,mid=(e.hi+e.lo)/2,half=(e.hi-e.lo)/2,th=Math.tanh(e.A*(V(p)-V(n))/half),df=Math.max(e.A*(1-th*th),1e-9);
     if(o>=0){F[o]+=x[k];J[o][k]+=1;J[k][o]+=1}F[k]+=V(o)-(mid+half*th);if(p>=0)J[k][p]-=df;if(n>=0)J[k][n]+=df;break}
@@ -1091,12 +1124,12 @@ function solve(c,x0,dt,t){const N=c.N,nn=c.nn;const x=x0&&x0.length===N?Float64A
   const lim=it<60?.4:it<200?.15:.05,s=c.nl&&m>lim?lim/m:1;for(let i=0;i<N;i++)x[i]+=dx[i]*s;
   if(!c.nl){ok=true;break}if(s===1&&m<1e-7){ok=true;break}}
  return {x,ok}}
-function commit(x,dt){for(const e of ck.els){if(e.t==='C'){const v=(e.a<0?0:x[e.a])-(e.b<0?0:x[e.b]);e.i=dt>0?e.v/dt*(v-e.st[e.sk]):0;e.st[e.sk]=v}else if(e.t==='L')e.st[e.sk]=x[e.k]}}
+function commit(x,dt,t){for(const e of ck.els){if(e.t==='SR'&&dt>0){dlyStep(e,x,t);continue}if(e.t==='C'){const v=(e.a<0?0:x[e.a])-(e.b<0?0:x[e.b]);e.i=dt>0?e.v/dt*(v-e.st[e.sk]):0;e.st[e.sk]=v}else if(e.t==='L')e.st[e.sk]=x[e.k]}}
 function chk(r){if(r.nan||r.x.some(v=>!isFinite(v)||Math.abs(v)>1e9)){simErr='계산할 수 없는 회로예요. 전원이 단락됐거나 전압원끼리 직접 맞물려 있는지 봐 주세요.';X=null;for(const p of S.parts)p.st=null;return false}return true}
 function adv(dt){let r=solve(ck,X,dt,T0+dt);if(!chk(r))return false;
- if(!r.ok){const h=dt/8;let xx=X,ok=true;for(let i=0;i<8;i++){r=solve(ck,xx,h,T0+h*(i+1));if(!chk(r))return false;commit(r.x,h);xx=r.x;ok=ok&&r.ok}X=xx;T0+=dt;bad=ok?0:bad+1;return true}
- commit(r.x,dt);X=r.x;T0+=dt;bad=0;return true}
-function steady(){if(dirty)build();if(!ck||ck.err)return;const r=solve(ck,X,0,T0);if(!chk(r))return;commit(r.x,0);X=r.x;simErr=r.ok?'':'정상 상태를 찾지 못했어요. 값이 계속 흔들리는 회로일 수 있어요.';measure()}
+ if(!r.ok){const h=dt/8;let xx=X,ok=true;for(let i=0;i<8;i++){r=solve(ck,xx,h,T0+h*(i+1));if(!chk(r))return false;commit(r.x,h,T0+h*(i+1));xx=r.x;ok=ok&&r.ok}X=xx;T0+=dt;bad=ok?0:bad+1;return true}
+ commit(r.x,dt,T0+dt);X=r.x;T0+=dt;bad=0;return true}
+function steady(){if(dirty)build();if(!ck||ck.err)return;const r=solve(ck,X,0,T0);if(!chk(r))return;for(const e of ck.els)if(e.t==='SR'){const V=i=>i<0?0:r.x[i];e.st.L=e.st.out=(V(e.inn)-V(e.lo)>(V(e.hi)-V(e.lo))/2)?1:0;e.st.pend=null}commit(r.x,0,T0);X=r.x;simErr=r.ok?'':'정상 상태를 찾지 못했어요. 값이 계속 흔들리는 회로일 수 있어요.';measure()}
 /* 부품별 측정: v=전압, i=대표 전류, ti=각 단자로 들어가는 전류 */
 function measure(){if(!ck||!X)return;const V=vn;
  for(const p of S.parts){if(p.k==='W'||p.k==='TXT')continue;const n=p.nd,e=p.e[0],q=p.p;let m={v:n.length>1?V(n[0])-V(n[1]):V(n[0]),i:0,ti:n.map(()=>0),pw:0,w:''};
@@ -1115,6 +1148,9 @@ function measure(){if(!ck||!X)return;const V=vn;
   case 'OA':m.i=-X[e.k];m.ti=[0,0,-m.i];m.v=V(n[2]);m.vp=V(n[1]);m.vm=V(n[0]);break;
   case 'OPTO':{const il=X[p.e[1].k],qe=p.e[2],r=iQ(qe,V(qe.n[0]),V(qe.n[1]),V(qe.n[2])),ic=r[0]+p.e[3].g*il;m.ti=[il,-il,ic,-ic];m.i=ic;m.il=il;m.v=V(n[2])-V(n[3]);break}
   case 'CMC':{const i1=X[p.e[0].k],i2=X[p.e[1].k];m.ti=[i1,-i1,i2,-i2];m.i=i1;m.i2=i2;m.v2=V(n[2])-V(n[3]);m.pw=(i1*i1+i2*i2)*p.e[0].r;if(q.Isat>0&&Math.max(Math.abs(i1),Math.abs(i2))>q.Isat)m.w='포화 전류 초과';break}
+  case 'REG':{const r=regF(q,[V(n[0]),V(n[2]),V(n[1]),X[e.k]]),io=-X[e.k];m.ti=[r[0],-io,io-r[0]];m.i=io;m.iin=r[0];m.v=V(n[1])-V(n[2]);m.vin=V(n[0])-V(n[2]);m.pw=Math.max(0,m.vin*r[0]-m.v*io);if(io>q.Imax)m.w=`출력 전류 초과 (${si(io,'A')} > ${si(q.Imax,'A')})`;else if(m.vin>q.Vmax)m.w=`입력 전압 초과 (${si(m.vin,'V')})`;break}
+  case 'DLY':{const sr=p.e[1],hi=sr.st.out^(+q.inv?1:0),b=hi?sr.hi:sr.lo,ir=(V(n[1])-V(b))/30;m.ti=[0,ir,q.Iq-(hi?ir:0),-q.Iq-(hi?0:ir)];m.i=m.ti[2];m.v=V(n[1])-V(n[3]);m.vin=V(n[0])-V(n[3]);m.out=hi;m.pend=sr.st.pend;const vdd=V(n[2])-V(n[3]);if(vdd>5.5)m.w='전원 전압 초과 (최대 5.5 V)';else if(Math.abs(ir)>.02)m.w='출력 전류 초과 (최대 20 mA)';break}
+  case 'LOAD':m.i=loadI(q,m.v);m.ti=[m.i,-m.i];m.pw=m.i*m.v;break;
   case 'MCU':m.v=V(n[0]);if(p.e[1]){m.i=(V(p.e[1].a)-V(n[0]))/p.e[1].v;m.ti=[-m.i]}break;
   case 'TP':case 'G':m.v=V(n[0]);break}
   p.m=m}
@@ -1157,11 +1193,14 @@ function drawPart(c,p,col){const g=geo(p),L=g.len,s=p.f?-1:1,q=p.p;c.save();c.tr
   c.lineWidth=.14;ln(4.1,md+.4,b-.7,md+.4);arrow(4.1,md+.4,b-.4,md+.4,.45);ln(4.1,md-.4,b-.7,md-.4);arrow(4.1,md-.4,b-.4,md-.4,.45);break}
  case 'CMC':{const r=B/8,w2=-4*s;ln(0,0,u0,0);ln(u1,0,L,0);ln(0,w2,u0,w2);ln(u1,w2,L,w2);c.beginPath();for(let i=0;i<4;i++)c.arc(u0+r*(2*i+1),0,r,Math.PI,0,s<0);c.stroke();c.beginPath();for(let i=0;i<4;i++)c.arc(u0+r*(2*i+1),w2,r,Math.PI,0,s>0);c.stroke();
   ln(u0,-1.75*s,u1,-1.75*s);ln(u0,-2.25*s,u1,-2.25*s);dot(u0-.5,-.7*s,.22);dot(u0-.5,w2+.7*s,.22);break}
+ case 'REG':{c.strokeRect(1.6,-2.4,L-3.2,4.8);ln(0,0,1.6,0);ln(L-1.6,0,L,0);ln(m,-2.4*s,m,-4*s);break}
+ case 'DLY':{c.strokeRect(1.6,-2.4,L-3.2,4.8);ln(0,0,1.6,0);ln(L-1.6,0,L,0);ln(m,-2.4,m,-4);ln(m,2.4,m,4);c.lineWidth=.14;ln(m-1.1,-.9,m-.4,-.9,m-.4,.9,m+1.1,.9);break}
+ case 'LOAD':{ln(0,0,m-2,0);ln(m+2,0,L,0);c.strokeRect(m-2,-1.6,4,3.2);break}
  }c.restore()}
-function hw(p){return p.k==='W'?0:['NPN','PNP','NMOS','PMOS','OA','SPDT'].includes(p.k)?2.4:1.3}
+function hw(p){return p.k==='W'?0:['NPN','PNP','NMOS','PMOS','OA','SPDT','REG','DLY'].includes(p.k)?2.4:p.k==='LOAD'?1.9:1.3}
 function valTxt(p){const q=p.p;switch(p.k){case 'R':return si(q.R,'Ω');case 'C':return si(q.C,'F');case 'L':return si(q.L,'H');case 'I':return si(q.I,'A');
  case 'V':case 'RAIL':return q.wave==='dc'?si(q.V,'V'):`${q.wave==='sin'?'~':'⎍'}${si(q.V,'V')} ${si(q.f,'Hz')}`;
- case 'Z':return (q.pn?q.pn+' ':'')+si(q.Vz,'V');case 'CMC':return (q.pn?q.pn+' ':'')+si(q.L,'H');default:return q.pn||''}}
+ case 'Z':return (q.pn?q.pn+' ':'')+si(q.Vz,'V');case 'CMC':return (q.pn?q.pn+' ':'')+si(q.L,'H');case 'REG':return (q.pn?q.pn+' ':'')+si(q.Vout,'V');case 'DLY':return (q.pn?q.pn+' ':'')+si(dlyT(q),'s');case 'LOAD':return (q.pn?q.pn+' ':'')+(q.mode==='slp'?'SLEEP':'RUN');default:return q.pn||''}}
 function draw(){const c=cx,W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(window.devicePixelRatio||1,2.5);if(!W||!H)return;
  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
  if(!COL||++colAge>90){COL=cols();colAge=0}
@@ -1191,6 +1230,8 @@ function draw(){const c=cx,W=cv.clientWidth,H=cv.clientHeight,dpr=Math.min(windo
   case 'TP':put(p.nm,ex,ey,ea,COL.mute);if(m)put(si(m.v,'V'),ex,ey+fs*1.25,ea,COL.cu,true);break;
   case 'NPN':case 'PNP':case 'NMOS':case 'PMOS':put(p.nm+(q.pn?' '+q.pn:''),ex,ey,ea,COL.mute);if(m)put(si(Math.abs(m.i),'A'),ex,ey+fs*1.25,ea,COL.cu,true);break;
   case 'OA':put(p.nm,mx,my,'center',COL.mute);break;
+  case 'REG':case 'DLY':{const s=p.k==='DLY'?1.35:(p.f?-1:1);put(p.nm,mx,my,'center',COL.mute);put(valTxt(p),mx+g.nx*3.2*s+(Math.abs(g.nx)>.5?g.nx*s*1.2:2.2),my+g.ny*3.2*s,Math.abs(g.nx)>.5?al(g.nx*s):'left',COL.mute);if(m)put(p.k==='REG'?si(m.i,'A'):(m.out?'H':'L'),p.x2+g.dx*.4+ox*(p.k==='REG'?-1.2:1.1),p.y2+g.dy*.4+oy*(p.k==='REG'?-1.2:1.1),al(g.dx+ox),COL.cu,true);break}
+  case 'LOAD':put(p.nm,mx,my,'center',COL.mute);put(valTxt(p),mx+ox*2.5,my+oy*2.5,al(ox),COL.mute);if(m)put(si(Math.abs(m.i),'A'),mx-ox*2.5,my-oy*2.5,al(-ox),COL.cu,true);break;
   case 'OPTO':case 'CMC':{const s=p.f?-1:1;put(p.nm+' '+valTxt(p),mx+g.nx*1.9*s,my+g.ny*1.9*s,al(g.nx*s),COL.mute);if(m)put(si(Math.abs(m.i),'A'),mx-g.nx*6.7*s,my-g.ny*6.7*s,al(-g.nx*s),COL.cu,true);break}
   case 'SPDT':put(p.nm,mx+ox*1.6,my+oy*1.6-(oy?.3:0),al(ox),COL.mute);break;
   default:{const d=p.k==='V'||p.k==='I'?2.5:p.k==='C'?2.1:1.8;put((p.nm+' '+valTxt(p)).trim(),mx+ox*d,my+oy*d,al(ox),COL.mute);if(m&&(p.k!=='SW'||q.on))put(si(Math.abs(m.i),'A'),mx-ox*d,my-oy*d,al(-ox),m.w?COL.warn:COL.cu,true)}}}
@@ -1227,6 +1268,9 @@ function liveTxt(p){const m=p.m;if(!m||!X)return '';const A=v=>si(Math.abs(v),'A
  case 'OA':s=`V+ ${si(m.vp,'V')} · V− ${si(m.vm,'V')} · 출력 ${si(m.v,'V')} · 출력 전류 ${si(m.i,'A')}`;break;
  case 'OPTO':s=`LED 전류 ${A(m.il)} · 출력 전류 Ic ${A(m.i)} · Vce ${si(m.v,'V')}`;break;
  case 'CMC':s=`위 권선 ${si(m.i,'A')} · 아래 권선 ${si(m.i2,'A')} · 손실 ${si(m.pw,'W')}`;break;
+ case 'REG':s=`입력 ${si(m.vin,'V')} ${si(m.iin,'A')} · 출력 ${si(m.v,'V')} ${si(m.i,'A')} · 손실 ${si(m.pw,'W')}`;break;
+ case 'DLY':s=`지연 시간 <b>${si(dlyT(p.p),'s')}</b> (NDIV × RSET ÷ 50 kΩ × 1 µs) · 입력 ${si(m.vin,'V')} · 출력 <b>${m.out?'HIGH':'LOW'}</b>${m.pend!=null?' (지연 중)':''} · 전원 전류 ${si(m.i,'A')}`;break;
+ case 'LOAD':s=`전압 ${si(m.v,'V')} · 소모 전류 ${si(m.i,'A')} · 전력 ${si(m.pw,'W')}`;break;
  case 'TP':case 'G':s=`전압 ${si(m.v,'V')}`;break;
  case 'MCU':case 'RAIL':s=`전압 ${si(m.v,'V')} · 내보내는 전류 ${si(m.i,'A')}`;break;
  case 'V':s=`전압 ${si(m.v,'V')} · 내보내는 전류 ${si(m.i,'A')} · 공급 전력 ${si(m.pw,'W')}`;break;
@@ -1281,7 +1325,7 @@ function up(e){ptrs.delete(e.pointerId);if(pinch){if(ptrs.size<2)pinch=null;retu
 function zoomAt(px,py,f){const z=Math.max(2.5,Math.min(40,view.z*f)),k=z/view.z;view.ox=px-(px-view.ox)*k;view.oy=py-(py-view.oy)*k;view.z=z}
 function fit(){if(!cv)return;const W=cv.clientWidth||600,H=cv.clientHeight||400;if(!S.parts.length){view={z:11,ox:30,oy:30};return}let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const p of S.parts)for(const t of terms(p).concat([[p.x1,p.y1],[p.x2,p.y2]])){x0=Math.min(x0,t[0]);y0=Math.min(y0,t[1]);x1=Math.max(x1,t[0]);y1=Math.max(y1,t[1])}
  x0-=7;y0-=5;x1+=9;y1+=5;const z=Math.max(2.5,Math.min(13,W/(x1-x0),H/(y1-y0)));view={z,ox:(W-(x0+x1)*z)/2,oy:(H-(y0+y1)*z)/2}}
-function rot(p){const vx=p.x2-p.x1,vy=p.y2-p.y1,nx=-vy,ny=vx;if(KD[p.k].one||['NPN','PNP','NMOS','PMOS','OA','SPDT','OPTO','CMC'].includes(p.k)){p.x2=p.x1+nx;p.y2=p.y1+ny}else{const cx=(p.x1+p.x2)/2,cy=(p.y1+p.y2)/2;p.x1=s2(cx-nx/2);p.y1=s2(cy-ny/2);p.x2=p.x1+nx;p.y2=p.y1+ny}}
+function rot(p){const vx=p.x2-p.x1,vy=p.y2-p.y1,nx=-vy,ny=vx;if(KD[p.k].one||['NPN','PNP','NMOS','PMOS','OA','SPDT','OPTO','CMC','REG','DLY'].includes(p.k)){p.x2=p.x1+nx;p.y2=p.y1+ny}else{const cx=(p.x1+p.x2)/2,cy=(p.y1+p.y2)/2;p.x1=s2(cx-nx/2);p.y1=s2(cy-ny/2);p.x2=p.x1+nx;p.y2=p.y1+ny}}
 function doUndo(){if(!undo.length)return;redo.push(ser());const s=undo.pop();keepSt(()=>{S=deser(s)});selId=0;changed()}
 function doRedo(){if(!redo.length)return;undo.push(ser());const s=redo.pop();keepSt(()=>{S=deser(s)});selId=0;changed()}
 function keepSt(fn){fn();X=null}
@@ -1293,14 +1337,14 @@ function key(e){if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const k
 let PAL=[];
 function palette(){PAL=[];const add=(k,nm,q,keep)=>{PAL.push({k,nm,q,ix:PAL.length,keep});return PAL.length-1};
  const chip=(ix,l,t)=>`<button type="button" class="edc" data-pl="${ix}"${t?` title="${esc(t)}"`:''}>${esc(l)}</button>`;
- const basic=BASIC.map(k=>chip(add(k,''),KD[k].nm.replace(' 트랜지스터','').replace(' 다이오드','').replace(' (H/L)',''))).join('');
- const mod=models().map(m=>chip(add(m.k,m.nm,m.q),m.nm,KD[m.k].nm)).join('');
+ const basic=BASIC.map(k=>chip(add(k,''),KD[k].nm.replace(' 트랜지스터','').replace(' 다이오드','').replace(/ \(.*\)$/,''))).join('');
+ const ms=models(),mod=[...new Set(ms.map(m=>m.k))].map(k=>`<div class="edlb">${KD[k].nm}</div><div class="edrow">${ms.filter(m=>m.k===k).map(m=>chip(add(m.k,m.nm,m.q),m.nm)).join('')}</div>`).join('');
  const bp=bomParts(),bom=bp.map(m=>chip(add(m.k,m.nm,m.q),m.nm,KD[m.k].nm)).join('');
  const mp=myParts(),my=mp.map(m=>chip(add(m.k,m.nm,m.q),m.nm,KD[m.k].nm)).join('');
  return `<div class="edrow">${basic}</div><details class="edlib"${bp.length||mp.length?' open':''}><summary>내가 고른 부품 · 자주 쓰는 모델</summary>
  <div class="edlb">부품 선정 목록 (${bp.length})</div><div class="edrow">${bom||'<span class="note" style="margin:0">부품 선정 탭에서 \'선정 목록에 추가\'한 저항·콘덴서가 여기 나와요.</span>'}</div>
  <div class="edlb">내 회로 부품 (${mp.length})</div><div class="edrow">${my||'<span class="note" style="margin:0">내 회로 탭의 잠금을 풀면 거기서 쓰는 초크·인덕터가 여기 나와요.</span>'}</div>
- <div class="edlb">자주 쓰는 모델</div><div class="edrow">${mod}</div></details>`}
+ ${mod}</details>`}
 function insp(){const el=$('ed_insp');if(!el)return;const p=sel();if(!p){el.innerHTML='';uiAge=0;return}const K=KD[p.k],q=p.p;
  const f=(k,l,v,u)=>`<label class="edf"><span>${l}</span><span class="iu"><input data-k="${k}" value="${esc(v)}" inputmode="text" autocomplete="off" spellcheck="false">${u?`<i>${u}</i>`:''}</span></label>`;
  let h=`<div class="edih"><b>${esc(p.nm||K.nm)}</b><span>${K.nm}${q.pn?' · '+esc(q.pn):''}</span><span class="edlv" id="ed_live"></span></div>`;
@@ -1312,14 +1356,14 @@ function insp(){const el=$('ed_insp');if(!el)return;const p=sel();if(!p){el.inne
   h+='</div>'}
  h+='<div class="edbt">';if(p.k==='SW')h+=`<button type="button" class="btn pri" data-a="tog">${q.on?'끄기 (열기)':'켜기 (닫기)'}</button>`;if(p.k==='SPDT')h+='<button type="button" class="btn pri" data-a="tog">전환</button>';
  if(p.k==='MCU')h+=['H','L','Z'].map(s=>`<button type="button" class="btn${q.st===s?' pri':''}" data-st="${s}">${s==='H'?'HIGH':s==='L'?'LOW':'Hi-Z (입력)'}</button>`).join('');
- if(p.k!=='W')h+='<button type="button" class="btn" data-a="rot">회전</button>';if(['NPN','PNP','NMOS','PMOS','OA','SPDT','OPTO','CMC'].includes(p.k))h+='<button type="button" class="btn" data-a="flip">뒤집기</button>';
+ if(p.k!=='W')h+='<button type="button" class="btn" data-a="rot">회전</button>';if(['NPN','PNP','NMOS','PMOS','OA','SPDT','OPTO','CMC','REG','DLY'].includes(p.k))h+='<button type="button" class="btn" data-a="flip">뒤집기</button>';
  if(!['W','G','TXT','TP'].includes(p.k))h+=`<button type="button" class="btn${p.sc?' pri':''}" data-a="sc">${p.sc?'그래프에서 빼기':'그래프에 표시'}</button>`;
  if(p.k!=='W')h+='<button type="button" class="btn" data-a="dup">복제</button>';h+='<button type="button" class="btn" data-a="del">지우기</button></div>';
  el.innerHTML=h;uiAge=0}
 function inspChange(e){const t=e.target,p=sel();if(!p)return;
  if(t.dataset.preset){const pr=[...models(),...bomParts(),...myParts()].filter(m=>m.k===p.k)[+t.value];if(pr)mutate(()=>Object.assign(p.p,pr.q));return}
  const k=t.dataset.k;if(!k)return;if(k==='nm'){mutate(()=>p.nm=t.value.trim().slice(0,16));return}if(k==='txt'){mutate(()=>p.p.txt=t.value.slice(0,60));return}
- const spec=(KD[p.k].ps||[]).find(s=>s[0]===k);if(t.tagName==='SELECT'){mutate(()=>p.p[k]=k==='wave'?t.value:+t.value);return}
+ const spec=(KD[p.k].ps||[]).find(s=>s[0]===k);if(t.tagName==='SELECT'){mutate(()=>p.p[k]=isNaN(+t.value)||t.value===''?t.value:+t.value);return}
  const v=pv(t.value);if(!isFinite(v)){t.value=fv(p.p[k]);return}mutate(()=>{p.p[k]=v;if(spec&&k!=='pn')delete p.p.pnx})}
 function inspClick(e){const b=e.target.closest('button');if(!b)return;const p=sel();if(!p)return;const a=b.dataset.a;
  if(b.dataset.st){mutate(()=>p.p.st=b.dataset.st);return}
@@ -1357,6 +1401,8 @@ const EX={
  zen:['제너 정전압 (12 V → 5.1 V)',.01,[['RAIL',10,14,10,12,{V:12}],['R',10,14,18,14,{R:470,Pmax:.25}],['W',18,14,30,14],['Z',22,22,22,14,{Vz:5.1}],['G',22,22,22,24],['R',30,14,30,22,{R:1e3}],['G',30,22,30,24],['TP',30,14,36,14]]],
  opa:['OP 앰프 비반전 증폭 (×10)',.02,[['V',8,32,8,24,{V:.5,wave:'sin',f:50}],['G',8,32,8,34],['W',8,24,8,20],['W',8,20,20,20],['OA',20,18,28,18,{Vhi:13.5,Vlo:-13.5}],['W',14,16,20,16],['R',14,16,6,16,{R:1e3}],['G',6,16,6,18],['W',16,16,16,10],['W',16,10,18,10],['R',18,10,26,10,{R:9000}],['W',26,10,28,10],['W',28,10,28,18],['TP',28,18,34,18],['TP',8,20,4,20]]],
  opto:['포토커플러로 신호 넘기기',.01,[['MCU',6,16,2,16],['R',6,16,14,16,{R:330}],['OPTO',14,16,22,16,{pn:'PC817'}],['W',14,20,14,24],['G',14,24,14,26],['RAIL',26,6,26,4,{V:5}],['R',26,6,26,14,{R:1e4}],['W',26,14,26,16],['W',22,16,26,16],['W',22,20,22,24],['G',22,24,22,26],['TP',26,16,32,16]]],
+ reg:['15 V 배터리 → 5 V 레귤레이터 + MCU 소모 전류',.01,[['V',6,28,6,16,{V:15}],['G',6,28,6,30],['W',6,16,12,16],['REG',12,16,20,16,{ty:'buck',Vout:5,Imax:.35,eff:90,Iq:2.5e-6,Vmin:3,Vmax:42,drop:.3,pn:'LT8606'}],['G',16,20,16,22],['W',20,16,30,16],['LOAD',26,16,26,24,{pn:'PIC16F1708'}],['G',26,24,26,26],['TP',30,16,34,16]]],
+ dly:['LTC6994-1 지연 타이머 (버튼 → 지연 출력)',.05,[['RAIL',8,8,8,6,{V:5}],['W',8,8,22,8],['SW',8,8,8,16,{on:0}],['W',8,16,18,16],['R',12,16,12,24,{R:1e5}],['G',12,24,12,26],['DLY',18,16,26,16,{mode:'r',Rset:244e3,N:32768,pn:'LTC6994-1'}],['W',22,8,22,12],['G',22,20,22,22],['R',26,16,34,16,{R:1e3}],['LED',34,16,34,24],['G',34,24,34,26]]],
  lc:['LC 저역 필터 (사각파 입력)',.002,[['V',8,26,8,14,{V:5,wave:'sq',f:1000}],['L',8,14,18,14,{L:1e-3,Rdc:.4}],['W',18,14,30,14],['C',22,14,22,26,{C:1e-5}],['R',30,14,30,26,{R:100}],['W',8,26,30,26],['G',22,26,22,28],['TP',30,14,36,14]]]};
 function exLoad(k){const e=EX[k];if(!e)return;snap();nid=1;S={parts:[],rate:e[1]};for(const r of e[2])S.parts.push(mk(r[0],r[1],r[2],r[3],r[4],r[5],r[6]));loadS(JSON.parse(ser()));run=true}
 
