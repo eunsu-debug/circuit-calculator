@@ -1,0 +1,43 @@
+# 회로 계산기
+
+회로 설계 입문용 계산기 (옴의 법칙, 전압 분배, LED 저항, RC 필터, 내 회로, 부품 선정, 가상 MCU).
+
+계산기 본체는 `web/index.html` 한 파일이에요. 이것만 고치면 아래 두 가지가 자동으로 만들어져요.
+
+| 폴더 | 결과물 | Releases 이름 | 용도 |
+|---|---|---|---|
+| `android/` | APK | `circuit-calculator-apk-v0.2.…` | 안드로이드 폰에 설치 |
+| `pc-html/` | HTML 한 파일 | `circuit-calculator-pc-v0.2.…` | 오프라인 PC에서 더블클릭 |
+
+- `web/` — 계산기 소스 (공통)
+- `fonts/` — 내장 폰트 (IBM Plex Sans KR, IBM Plex Mono, 공통)
+- `tools/encrypt-my.mjs` — 내 회로 암호화 도구
+- `main`에 push하면 GitHub Actions가 바뀐 쪽을 빌드해 Releases에 올려요.
+
+## 내 회로 (비밀번호 잠금)
+
+내 회로 탭의 코드는 이 저장소에 **암호문으로만** 들어 있어요 (`web/index.html`의 `MYENC`).
+비밀번호에서 PBKDF2-SHA256(600,000회)으로 키를 만들고 AES-256-GCM으로 암호화해요. 앱/페이지에서 비밀번호를 넣으면 브라우저의 WebCrypto로 풀어서 탭을 채워요.
+비밀번호와 원본(`my-circuits.js`)은 저장소에 올리지 않아요.
+
+내 회로를 고친 뒤 다시 암호화:
+
+```
+MY_PASSWORD='…' node tools/encrypt-my.mjs /비공개/경로/my-circuits.js
+```
+
+## APK 서명 키 (Repository secrets)
+
+같은 키로 서명해야 폰에 덮어 설치(업데이트)할 수 있어요. Settings → Secrets and variables → Actions:
+`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+versionCode는 `100 + 실행 번호`라서 예전 빌드(0.1.x)보다 항상 커요.
+
+## 로컬 빌드
+
+```
+# APK
+sudo apt-get install -y android-sdk-platform-23 aapt dalvik-exchange zipalign apksigner
+KEYSTORE=path/to.keystore KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=... android/build.sh
+# PC용 HTML
+python3 pc-html/make-offline.py
+```

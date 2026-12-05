@@ -1,0 +1,7 @@
+android/build/
+*.keystore
+*.jks
+pc-html/build/
+private/
+my-circuits.js
+node_modules/

@@ -1,0 +1,53 @@
+name: 회로 계산기 APK (Android)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "fonts/**"
+      - "android/**"
+      - ".github/workflows/apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq android-sdk-platform-23 aapt dalvik-exchange zipalign apksigner
+      - name: Decode signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            echo "KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::KEYSTORE_BASE64 secret not set; APK is signed with a throwaway key and will not install over an existing copy."
+          fi
+      - name: Build
+        env:
+          VERSION_NAME: 0.2.${{ github.run_number }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        # versionCode = 100 + 실행 번호: 옛 Study 저장소 빌드(1~5)보다 커야 폰에서 덮어 설치돼요
+        run: VERSION_CODE=$((100 + GITHUB_RUN_NUMBER)) android/build.sh
+      - name: Clean up key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circuit-calculator-apk
+          path: android/build/circuit-calculator.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=circuit-calculator-apk-v0.2.${{ github.run_number }}
+          cp android/build/circuit-calculator.apk "$TAG.apk"
+          gh release create "$TAG" "$TAG.apk" --title "회로 계산기 Android APK v0.2.${{ github.run_number }}" --notes "안드로이드 앱 (APK). 폰에 설치해서 쓰세요. Built from ${{ github.sha }}" --target "${{ github.sha }}"

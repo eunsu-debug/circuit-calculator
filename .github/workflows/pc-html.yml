@@ -1,0 +1,30 @@
+name: 회로 계산기 PC용 HTML (오프라인)
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "fonts/**"
+      - "pc-html/**"
+      - ".github/workflows/pc-html.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build single-file offline HTML
+        run: python3 pc-html/make-offline.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: circuit-calculator-pc-html
+          path: pc-html/build/circuit-calculator-pc.html
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=circuit-calculator-pc-v0.2.${{ github.run_number }}
+          cp pc-html/build/circuit-calculator-pc.html "$TAG.html"
+          gh release create "$TAG" "$TAG.html" --title "회로 계산기 PC용 HTML v0.2.${{ github.run_number }}" --notes "PC용 오프라인 HTML 한 파일. 내려받아 더블클릭하면 인터넷 없이 브라우저에서 열려요. Built from ${{ github.sha }}" --target "${{ github.sha }}"
