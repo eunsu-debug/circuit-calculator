@@ -1340,7 +1340,7 @@ T.hex={title:'PIC HEX 실행',wide:true,
   const p={dev:$('hx_dev').value,vdd:g('hx_vdd'),fx:g('hx_fx'),T:g('hx_T'),pins:$('hx_pins').value,watch:$('hx_watch').value};
   if(!(p.vdd>0&&p.T>0&&p.fx>0&&p.T<=600))return {out:head('PIC HEX 실행','—','시간(600초 이하), VDD, 클럭을 확인해 주세요','bad'),steps:[]};
   const key=JSON.stringify(p)+HX.hex.length+HX.name;
-  if(HX.key!==key){HX.key=key;try{HX.sim=hxRun(p);HX.err=null;const S=HX.sim;if(!(HX.v1<=S.T&&HX.v1>HX.v0)||HX.Tp!==S.T){HX.v0=0;HX.v1=S.T}if(HX.cur>S.T||HX.fresh){HX.cur=S.T;HX.fresh=false}HX.Tp=S.T}catch(e){HX.sim=null;HX.err=e}hxSave()}
+  if(HX.key!==key){HX.key=key;try{HX.sim=hxRun(p);HX.err=null;const S=HX.sim;if(!(HX.v1<=S.T&&HX.v1>HX.v0)||HX.Tp!==S.T){HX.v0=0;HX.v1=S.T;HX.cur=S.T}if(HX.cur>S.T||HX.fresh){HX.cur=S.T;HX.fresh=false}HX.Tp=S.T}catch(e){HX.sim=null;HX.err=e}hxSave()}
   if(HX.err||!HX.sim)return {out:`<div class="cerr"><b>HEX를 실행할 수 없어요</b> ${esc(HX.err?HX.err.message:'')}</div>`,steps:[]};
   const S=HX.sim,m=S.mcu,cf=m.config(),nm=S.ps.names,evs=S.r.events.filter(e=>e.t>0),outEv=evs.filter(e=>S.rows.includes(e.pin)&&(e.mode==='out'||e.mode==='od'));
   const errs=[...S.ps.errs,...S.info.warn].map(x=>`<li>${x}</li>`).join('')+[...m.warn.values()].slice(0,10).map(w=>`<li>${si(+w.t.toPrecision(5),'s',4)}: ${esc(w.m)}</li>`).join('')+(S.r.limit?`<li>명령 수가 너무 많아 ${si(+S.T.toPrecision(4),'s')}에서 멈췄어요. 시뮬레이션 시간을 줄여 주세요</li>`:'');
