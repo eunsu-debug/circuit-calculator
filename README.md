@@ -1,6 +1,6 @@
 # 회로 계산기
 
-회로 설계 입문용 계산기 (옴의 법칙, 전압 분배, LED 저항, RC 필터, 내 회로, 부품 선정, 가상 MCU).
+회로 설계 입문용 계산기 (옴의 법칙, 전압 분배, LED 저항, RC 필터, 내 회로, 부품 선정, 가상 MCU, 회로 편집기).
 
 계산기 본체는 `web/index.html` 한 파일이에요. 이것만 고치면 아래 두 가지가 자동으로 만들어져요.
 
@@ -41,3 +41,9 @@ KEYSTORE=path/to.keystore KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=... a
 # PC용 HTML
 python3 pc-html/make-offline.py
 ```
+
+## 회로 편집기
+
+`회로 편집기` 탭에서 부품을 놓고 배선으로 이으면 바로 시뮬레이션해서 마디 전압과 부품 전류를 회로도 위에 보여 줘요.
+코드는 `web/index.html` 안의 `회로 편집기` 주석 구간(`ED`)에 있어요. 그린 회로는 브라우저 localStorage(`cc_ed`, `cc_ed_saves`)에만 저장돼요.
+Falstad(circuitjs)의 텍스트 내보내기를 붙여 넣어 가져올 수 있어요 (화면과 코드는 따로 만든 것이고, 글자 형식만 읽어요).
