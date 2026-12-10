@@ -1522,13 +1522,15 @@ const SG=(()=>{
 const LS='cc_sig',SN={H:'HIGH',L:'LOW',Z:'OPEN',G:'GND'};
 const PAL=[['#d9480f','#ff922b'],['#1971c2','#74c0fc'],['#2f9e44','#69db7c'],['#9c36b5','#da77f2'],['#c2255c','#f783ac'],['#0c8599','#3bc9db'],['#a07900','#ffd43b'],['#5f3dc4','#b197fc']];
 const col=k=>`light-dark(${PAL[k%PAL.length][0]},${PAL[k%PAL.length][1]})`;
-const newCh=(name,pin,mode)=>({name,pin,mode,op:0,Rled:330,Rsh:0,Vf:1.2,CTR:100,Rpu:10000,Vsup:5,Vce:.1,Ifm:50,Vr:6});
+/* 포토커플러는 MOCD207M 고정 (데이터시트: Vf 1.25 V typ, CTR 최소 100% @10 mA, Vce(sat) 최대 0.4 V, If 최대 60 mA, Vr 6 V) */
+const OPT={Vf:1.25,CTR:100,Vce:.4,Ifm:60,Vr:6};
+const newCh=(name,pin,mode)=>({name,pin,mode,Rled:330,Rsh:0,Rpu:10000,Vsup:5,...OPT});
 function def(n=9){const eq=[],map=[],bg=[];for(let i=0;i<n;i++){eq.push({st:'Z'});map.push(i+1);bg.push(false)}
  eq[0].st='H';eq[1].st='L';eq[4].st='G';bg[4]=true;
  return {n,eq,map,bg,ch:[newCh('RA1',1,'A'),newCh('RA2',2,'B'),newCh('RA3',3,'A')],g:{VH:5,RH:100,RL:100,VDD:5,inl:'ttl',VIH:2,VIL:.8},hist:[]}}
 function resize(n){while(S.eq.length<n){S.eq.push({st:'Z'});S.map.push(S.eq.length);S.bg.push(false)}S.eq.length=S.map.length=S.bg.length=n;S.map=S.map.map(j=>j>n?0:j);S.ch.forEach(c=>{if(c.pin>n)c.pin=0});S.n=n}
 let S=def(),dirty=true;
-try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.n&&Array.isArray(o.eq)&&o.eq.length===o.n&&Array.isArray(o.map)&&Array.isArray(o.bg)&&Array.isArray(o.ch)&&o.g){S=o;S.hist=[];S.ch=S.ch.map(c=>Object.assign(newCh('',0,'A'),c))}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.n&&Array.isArray(o.eq)&&o.eq.length===o.n&&Array.isArray(o.map)&&Array.isArray(o.bg)&&Array.isArray(o.ch)&&o.g){S=o;S.hist=[];S.ch=S.ch.map(c=>Object.assign(newCh('',0,'A'),c,OPT))}}catch(e){}
 const save=()=>{try{const {hist,...o}=S;localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pR=s=>{const m=/^\s*(-?[\d.]+(?:e-?\d+)?)\s*([kKMmRr]?)\s*(?:Ω|ohm)?\s*$/.exec(String(s).replace(/,/g,''));return m?parseFloat(m[1])*({k:1e3,K:1e3,M:1e6,m:1e-3})[m[2]]||(m&&!/[kKMm]/.test(m[2])?parseFloat(m[1]):NaN):NaN};
@@ -1563,7 +1565,7 @@ function solve(ov){const G=S.g,n=S.n,st=i=>ov&&ov[i]!==undefined?ov[i]:S.eq[i].s
   const logic=Vo>=VIH?1:Vo<=VIL?0:null,w=[];
   if(r.If*1e3>c.Ifm)w.push(`LED 전류 ${fa(r.If)}가 최대 정격 ${c.Ifm} mA를 넘어요. Rled를 키워 주세요.`);
   if(r.If>1e-6&&!sat)w.push(logic===0?`트랜지스터가 완전히 켜지지(포화) 않았어요. 지금은 0으로 읽히지만 여유가 없어요.`:`LED는 켜졌지만 컬렉터 전류가 모자라 PIC 핀이 ${fv(Vo)}까지만 내려가요. Rled를 줄이거나 풀업 저항을 키워 주세요.`);
-  else if(sat&&Icav/Isat<2)w.push(`포화 여유가 ${(Icav/Isat).toFixed(1)}배뿐이에요. CTR은 온도와 세월에 따라 절반까지 줄 수 있으니 2배 이상을 권해요.`);
+  else if(sat&&Icav/Isat<2)w.push(`포화 여유가 ${(Icav/Isat).toFixed(1)}배뿐이에요. Rled를 줄이거나 풀업 저항을 키우면 여유가 늘어요.`);
   if(r.Vled<-c.Vr)w.push(`LED에 역전압 ${fv(-r.Vled)}가 걸려요 (한계 ${c.Vr} V). LED와 반대 방향으로 다이오드를 달거나 Vsup을 장비 HIGH 전압 이상으로 맞춰 주세요.`);
   if(logic===null)w.push(`PIC 핀 전압 ${fv(Vo)}가 VIL(${fv(VIL)})과 VIH(${fv(VIH)}) 사이라서 0인지 1인지 정해지지 않아요.`);
   if(!c.pin)w.push('보드 커넥터 핀이 지정되지 않았어요.');
@@ -1593,7 +1595,7 @@ function dia(R){const n=S.n,pg=n>15?24:n>9?28:34,py=i=>74+i*pg,nc=S.ch.length,rh
  S.ch.forEach((ch,k)=>{const y=cy(k),r=R.ch[k],c=col(k),B=ch.mode==='B',lx=466+k*14,on=r.If>1e-6;
   if(ch.pin){const yp=py(ch.pin-1),d=`M432,${yp}H${lx}V${y}H${xo}`,live=R.pin[ch.pin-1].drv||S.bg[ch.pin-1];o+=ln(d,c,3.2,live?'':'stroke-dasharray="5 6" opacity=".75"');o+=B?fl(`M${xo},${y}H${lx}V${yp}H432`,r.I):fl(d,r.I)}
   else o+=T(xo-8,y+5,'핀 없음','nm','end');
-  o+=`<g data-sgsel="${k}" class="sgpin"><rect x="${xo}" y="${y-27}" width="150" height="54" rx="10" fill="var(--bg)"/><rect x="${xo}" y="${y-27}" width="150" height="54" rx="10" fill="${c}" fill-opacity="${on?.2:0}" stroke="${c}" stroke-width="${on?3:2}" ${on?'':'stroke-dasharray="5 5"'}/>${T(xo+75,y-6,'포토커플러','nm')}${T(xo+75,y+15,on?'켜짐':'꺼짐','sgon','middle',`style="fill:${on?c:'var(--mute)'}"`)}</g>`;
+  o+=`<g data-sgsel="${k}" class="sgpin"><rect x="${xo}" y="${y-27}" width="150" height="54" rx="10" fill="var(--bg)"/><rect x="${xo}" y="${y-27}" width="150" height="54" rx="10" fill="${c}" fill-opacity="${on?.2:0}" stroke="${c}" stroke-width="${on?3:2}" ${on?'':'stroke-dasharray="5 5"'}/>${T(xo+75,y-6,'MOCD207M','nm')}${T(xo+75,y+15,on?'켜짐':'꺼짐','sgon','middle',`style="fill:${on?c:'var(--mute)'}"`)}</g>`;
   o+=T(xo+75,y-34,B?'LOW에서 켜짐':'HIGH에서 켜짐','sgsm');
   o+=ln(`M${xo+150},${y}H${xP}`,c,3.2)+fl(`M${xP},${y}H${xo+150}`,r.Ic);
   top+=T(xo+250,y-9,r.logic===null?'불확정':r.logic?'HIGH':'LOW','sgv','middle',`style="fill:${c}"`);
@@ -1606,7 +1608,7 @@ function pins(R){let o=`<table class="nt sgp"><thead><tr><th>장비 핀</th><th>
   o+=`<tr><td><i class="sgsw" style="background:${k>=0?col(k):'var(--line)'}"></i>${i+1}</td><td><div class="sgseg">${['H','L','Z','G'].map(v=>`<button type="button" data-sgeq="${i}" data-st="${v}" aria-pressed="${s===v}">${SN[v]}</button>`).join('')}</div></td><td><select class="sel sgsl" data-sgmap="${i}" aria-label="장비 ${i+1}번 핀이 이어지는 보드 핀"><option value="0">연결 안 함</option>${S.map.map((_,q)=>`<option value="${q+1}"${j===q+1?' selected':''}>${q+1}번</option>`).join('')}</select></td><td>${to}</td></tr>`}
  o+=`</tbody></table><div class="sgbg"><span>보드에서 GND로 쓰는 커넥터 핀</span>${S.bg.map((b,j)=>`<button type="button" class="edc${b?' on':''}" data-sgbg="${j}" aria-pressed="${b}">${j+1}</button>`).join('')}</div>`;return o}
 const OPEN=new Set();
-const FL=[['Rled','LED 저항 Rled','Ω',1],['Rsh','LED 병렬 저항 Rsh (0 = 없음)','Ω',1],['Vf','LED 순방향 전압 Vf','V',0],['CTR','전류 전달비 CTR','%',0],['Rpu','풀업 저항 Rpu','Ω',1],['Vsup','LED 전원 Vsup','V',0,'B'],['Vce','켜졌을 때 Vce(sat)','V',0],['Ifm','LED 최대 전류','mA',0],['Vr','LED 역전압 한계','V',0]];
+const FL=[['Rled','LED 저항 Rled','Ω',1],['Rsh','LED 병렬 저항 Rsh (0 = 없음)','Ω',1],['Rpu','풀업 저항 Rpu','Ω',1],['Vsup','LED 전원 Vsup','V',0,'B']];
 function forms(){return S.ch.map((c,k)=>`<div class="sgc" id="sg_c${k}" style="border-left-color:${col(k)}"><div class="sgrow"><b style="color:${col(k)}">채널 ${k+1}</b>
  <label class="edf"><span>PIC 핀 이름</span><div class="iu"><input type="text" data-sgk="${k}" data-sgf="name" value="${esc(c.name)}" maxlength="12"></div></label>
  <label class="edf"><span>보드 커넥터 핀</span><select class="sel" data-sgk="${k}" data-sgs="pin"><option value="0">지정 안 함</option>${S.map.map((_,q)=>`<option value="${q+1}"${c.pin===q+1?' selected':''}>${q+1}번${S.bg[q]?' (GND)':''}</option>`).join('')}</select></label>
@@ -1614,8 +1616,7 @@ function forms(){return S.ch.map((c,k)=>`<div class="sgc" id="sg_c${k}" style="b
  <button type="button" class="btn" data-sgdel="${k}">삭제</button></div>
  <div id="sg_q${k}"></div>
  <details class="sgdt" data-sgdt="${k}"${OPEN.has(k)?' open':''}><summary>상세 설정 (부품 값, 전압·전류)</summary>
- <div class="edfs" style="margin-top:12px"><label class="edf"><span>포토커플러</span><select class="sel" data-sgk="${k}" data-sgs="op">${OP.map((p,q)=>`<option value="${q}"${c.op===q?' selected':''}>${p[0]}</option>`).join('')}</select></label>
- ${FL.filter(f=>!f[4]||f[4]===c.mode).map(f=>`<label class="edf"><span>${f[1]}</span><div class="iu"><input type="text" inputmode="${f[3]?'text':'decimal'}" data-sgk="${k}" data-sgf="${f[0]}" value="${f[3]?fR(c[f[0]]):c[f[0]]}"><i>${f[2]}</i></div></label>`).join('')}</div>
+ <p class="note" style="margin:10px 0">포토커플러는 <b>MOCD207M</b> 값으로 고정했어요 (Vf 1.25 V, CTR 최소 100%, Vce(sat) 0.4 V, LED 최대 60 mA).</p><div class="edfs">${FL.filter(f=>!f[4]||f[4]===c.mode).map(f=>`<label class="edf"><span>${f[1]}</span><div class="iu"><input type="text" inputmode="${f[3]?'text':'decimal'}" data-sgk="${k}" data-sgf="${f[0]}" value="${f[3]?fR(c[f[0]]):c[f[0]]}"><i>${f[2]}</i></div></label>`).join('')}</div>
  <div class="edbt" style="margin-bottom:10px"><button type="button" class="btn" data-sgall="${k}">이 부품 값을 모든 채널에</button></div>
  <div id="sg_r${k}"></div></details></div>`).join('')||'<p class="note">채널이 없어요. 왼쪽에서 채널을 추가해 주세요.</p>'}
 function res(R,k){const c=S.ch[k],r=R.ch[k],i=feed(k),B=c.mode==='B';
@@ -1662,11 +1663,11 @@ $('out').addEventListener('click',e=>{if(!on())return;const t=e.target,q=a=>t.cl
  if(b=q('sgbg')){const j=+b.dataset.sgbg;S.bg[j]=!S.bg[j];save();full();return}
  if(b=q('sgsel')){const el=$('sg_c'+b.dataset.sgsel);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
  if(b=q('sgdel')){S.ch.splice(+b.dataset.sgdel,1);S.hist=[];OPEN.clear();save();full();return}
- if(b=q('sgall')){const c=S.ch[+b.dataset.sgall];S.ch.forEach(d=>{for(const f of FL)d[f[0]]=c[f[0]];d.op=c.op});save();full();return}});
+ if(b=q('sgall')){const c=S.ch[+b.dataset.sgall];S.ch.forEach(d=>{for(const f of FL)d[f[0]]=c[f[0]]});save();full();return}});
 $('out').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sgdt!==undefined){d.open?OPEN.add(+d.dataset.sgdt):OPEN.delete(+d.dataset.sgdt)}},true);
 $('out').addEventListener('change',e=>{if(!on())return;const t=e.target;
  if(t.dataset.sgmap!==undefined){S.map[+t.dataset.sgmap]=+t.value;save();rec(`${+t.dataset.sgmap+1}번 → ${+t.value?t.value+'번':'끊음'}`);refresh();return}
- if(t.dataset.sgs){const c=S.ch[+t.dataset.sgk],f=t.dataset.sgs;if(f==='mode')c.mode=t.value;else c[f]=+t.value;if(f==='op'){const p=OP[c.op];if(p[1]){c.Vf=p[1];c.Ifm=p[3];c.CTR=p[4];c.Vce=p[5]}}save();const y=scrollY;full();scrollTo(0,y)}});
+ if(t.dataset.sgs){const c=S.ch[+t.dataset.sgk],f=t.dataset.sgs;if(f==='mode')c.mode=t.value;else c[f]=+t.value;save();const y=scrollY;full();scrollTo(0,y)}});
 $('out').addEventListener('input',e=>{if(!on())return;const t=e.target,f=t.dataset.sgf;if(!f)return;const c=S.ch[+t.dataset.sgk];
  if(f==='name')c.name=t.value;else{const d=FL.find(x=>x[0]===f),v=d[3]?pR(t.value):parseFloat(t.value);if(!isFinite(v)||v<0){t.closest('.iu').style.borderColor='var(--warn)';return}t.closest('.iu').style.borderColor='';c[f]=v}save();refresh()});
 document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.reset==='sig'){S=def();save();dirty=true;DEF.sig=ctl()+`<button class="btn" type="button" data-reset="sig">기본값으로</button>`;return}
