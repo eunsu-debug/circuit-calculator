@@ -1575,11 +1575,11 @@ const feed=k=>{const c=S.ch[k];return c.pin?S.map.findIndex((m,i)=>m===c.pin&&S.
 const sigOf=i=>{const j=S.map[i];return j?S.ch.findIndex(c=>c.pin===j):-1};
 const lgt=l=>l===1?'1':l===0?'0':'?';
 /* ---------- 그림 ---------- */
-function dia(R){const n=S.n,pg=n>15?24:n>9?28:34,py=i=>74+i*pg,nc=S.ch.length,rh=Math.max(92,nc>1?Math.min(140,(py(n-1)-74)/(nc-1)):92),cy=k=>88+k*rh;
- const x0=476+nc*14,xo=x0+40,xP=x0+350,W=xP+150,H=Math.max(py(n-1)+46,nc?cy(nc-1)+66:0,260);
+function dia(R){const n=S.n,pg=n>15?24:n>9?28:34,py=i=>74+i*pg,nc=S.ch.length,rh=184,cy=k=>122+k*rh;
+ const x0=476+nc*14,xo=x0+200,xn=x0+420,xP=x0+590,W=xP+150,H=Math.max(py(n-1)+46,nc?cy(nc-1)+112:0,260);
  const T=(x,y,t,cls='nm',a='middle',ex='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}" ${ex}>${t}</text>`;
  const ln=(d,c,w=2.6,ex='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
- const fl=()=>'';
+ const fl=(d,I)=>Math.abs(I)>1e-6?`<path class="flow sgfl" style="animation-duration:${flowDur(Math.abs(I)).toFixed(2)}s" d="${d}"/>`:'';
  let o='',top='';
  o+=`<rect x="14" y="44" width="150" height="${py(n-1)-44+30}" rx="10" class="sgbox"/>`+T(89,30,`장비 (D-SUB ${n}핀)`,'sgt');
  o+=`<rect x="372" y="44" width="60" height="${py(n-1)-44+30}" rx="10" class="sgbox"/>`+T(402,30,'보드 커넥터','sgt')+T(268,30,'케이블 핀맵','sgt');
@@ -1590,18 +1590,32 @@ function dia(R){const n=S.n,pg=n>15?24:n>9?28:34,py=i=>74+i*pg,nc=S.ch.length,rh
   o+=`<circle cx="146" cy="${y}" r="6" fill="${k>=0?c:'var(--bg)'}" stroke="${c}" stroke-width="2.4"/>`+ln(`M152,${y}H164`,c);
   if(j){const y2=py(j-1),d=`M164,${y}L372,${y2}`,live=s!=='Z'&&R.gl;o+=ln(d,c,k>=0?3.2:2,live?'':'stroke-dasharray="5 6" opacity=".75"');
    o+=e.I>0?fl(d,e.I):fl(`M372,${y2}L164,${y}`,e.I);
-}
+   if(isFinite(e.V)&&(k>=0||s!=='Z'))top+=T(172,y-7,fv(e.V),'sgv','start',`style="fill:${c}"`)}
   else o+=ln(`M164,${y}h14`,c,2,'stroke-dasharray="3 5"')+`<path d="M182,${y-5}l10,10m0,-10l-10,10" stroke="var(--mute)" stroke-width="2"/>`}
- S.ch.forEach((ch,k)=>{const y=cy(k),r=R.ch[k],c=col(k),B=ch.mode==='B',lx=466+k*14,on=r.If>1e-6;
-  if(ch.pin){const yp=py(ch.pin-1),d=`M432,${yp}H${lx}V${y}H${xo}`,live=R.pin[ch.pin-1].drv||S.bg[ch.pin-1];o+=ln(d,c,3.2,live?'':'stroke-dasharray="5 6" opacity=".75"');o+=B?fl(`M${xo},${y}H${lx}V${yp}H432`,r.I):fl(d,r.I)}
-  else o+=T(xo-8,y+5,'핀 없음','nm','end');
-  o+=`<g data-sgsel="${k}" class="sgpin"><rect x="${xo}" y="${y-27}" width="150" height="54" rx="10" fill="var(--bg)"/><rect x="${xo}" y="${y-27}" width="150" height="54" rx="10" fill="${c}" fill-opacity="${on?.2:0}" stroke="${c}" stroke-width="${on?3:2}" ${on?'':'stroke-dasharray="5 5"'}/>${T(xo+75,y-6,'MOCD207M','nm')}${T(xo+75,y+15,on?'켜짐':'꺼짐','sgon','middle',`style="fill:${on?c:'var(--mute)'}"`)}</g>`;
-  o+=T(xo+75,y-34,B?'LOW에서 켜짐':'HIGH에서 켜짐','sgsm');
-  o+=ln(`M${xo+150},${y}H${xP}`,c,3.2)+fl(`M${xP},${y}H${xo+150}`,r.Ic);
-  top+=T(xo+250,y-9,r.logic===null?'불확정':r.logic?'HIGH':'LOW','sgv','middle',`style="fill:${c}"`);
+ S.ch.forEach((ch,k)=>{const y=cy(k),r=R.ch[k],c=col(k),B=ch.mode==='B',lx=466+k*14,yt=B?y+64:y,on=r.If>1e-6;
+  /* 커넥터 → 채널 */
+  if(ch.pin){const yp=py(ch.pin-1),d=`M432,${yp}H${lx}V${yt}H${x0}`;o+=ln(d,c,3.2);
+   o+=B?fl(`M${xo},${y+64}H${lx}V${yp}H432`,r.I):fl(d+`H${xo}`,r.I)}
+  else o+=T(x0-6,yt+5,'핀 없음','nm','end');
+  top+=T(x0+2,yt-9,fv(r.Vp),'sgv','start',`style="fill:${c}"`);
+  if(B){o+=ln(`M${x0},${y+64}H${xo}`,c,3.2)+ln(`M${x0+22},${y}H${xo}`,c,3.2)+`<circle cx="${x0+18}" cy="${y}" r="5" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>`+T(x0+18,y-28,'Vsup','nm')+T(x0+18,y-11,fv(ch.Vsup),'sgv')+fl(`M${x0+22},${y}H${xo}`,r.I)}
+  else{o+=ln(`M${x0},${y}H${xo}`,c,3.2)+ln(`M${xo},${y+64}H${x0+150}`,'var(--wire)')+gnd(x0+150,y+80)}
+  o+=resH(x0+90,y).replace('var(--wire)',c)+T(x0+90,y-36,`Rled ${fR(ch.Rled)}`,'nm')+T(x0+90,y-19,fa(r.I),'sgv');
+  if(ch.Rsh>0){const xs=x0+150;o+=ln(`M${xs},${y}V${y+64}`,'var(--wire)')+resV(xs,y+32)+dot(xs,y)+dot(xs,y+64)+T(xs-18,y+28,`Rsh ${fR(ch.Rsh)}`,'nm','end')+T(xs-18,y+45,fa(r.Ish),'sgv','end')}
+  /* 포토커플러 */
+  o+=`<rect x="${xo}" y="${y-24}" width="130" height="116" rx="8" class="sgopt" style="stroke:${c}"/>`;
+  const lxp=xo+30,ly=y+32;o+=ln(`M${xo},${y}H${lxp}V${ly-10}M${lxp},${ly+10}V${y+64}H${xo}`,c)+(on?`<circle cx="${lxp}" cy="${ly}" r="24" fill="${c}" opacity="${Math.min(.45,.15+r.If*30)}"/>`:'')+`<path d="M${lxp-11},${ly-10}H${lxp+11}L${lxp},${ly+10}Z" fill="${on?c:'var(--bg)'}" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`+ln(`M${lxp-11},${ly+10}H${lxp+11}`,c);
+  o+=`<path d="M${lxp+20},${ly-8}h16M${lxp+20},${ly+6}h16" stroke="${on?c:'var(--mute)'}" stroke-width="2" marker-end="url(#ah)" fill="none" ${on?'':'stroke-dasharray="3 4"'}/>`;
+  const tx=xo+88;o+=ln(`M${tx},${ly-16}V${ly+16}`,c,4)+ln(`M${tx},${ly-7}L${tx+22},${ly-22}V${y}H${xo+130}M${tx},${ly+7}L${tx+22},${ly+22}V${y+64}H${xo+130}`,c)+`<path d="M${tx+22},${ly+22}l-9,-1.5l5,-7z" fill="${c}"/>`;
+  o+=T(xo+65,y+84,`If ${fa(r.If)}`,'sgv')+T(xo+65,y-32,'MOCD207M','nm');
+  o+=ln(`M${xo+130},${y+64}H${xo+158}`,'var(--wire)')+gnd(xo+158,y+80);
+  /* 풀업 → PIC */
+  o+=ln(`M${xo+130},${y}H${xP}`,c,3.2)+ln(`M${xn},${y-76}V${y}`,c)+resV(xn,y-42).replace('var(--wire)',c)+dot(xn,y).replace('var(--wire)',c)+`<circle cx="${xn}" cy="${y-80}" r="5" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>`+T(xn,y-90,`VDD ${fv(S.g.VDD)}`,'nm');
+  o+=T(xn+20,y-46,`Rpu ${fR(ch.Rpu)}`,'nm','start')+T(xn+20,y-29,fa(r.Ic),'sgv','start')+fl(`M${xn},${y-76}V${y}H${xo+130}`,r.Ic);
+  top+=T(xn+122,y-10,fv(r.Vo),'sgvb','middle',`style="fill:${c}"`)+T(xn+122,y+22,r.logic===null?'불확정':r.logic?'HIGH':'LOW','nm');
   top+=`<g data-sgsel="${k}" class="sgpin"><rect x="${xP+8}" y="${y-17}" width="134" height="34" rx="8" fill="${c}" opacity=".16"/><circle cx="${xP}" cy="${y}" r="6" fill="${c}"/>${T(xP+18,y+6,esc(ch.name||'핀'),'sgpn','start')}<rect x="${xP+98}" y="${y-13}" width="36" height="26" rx="6" class="sglg sglg${lgt(r.logic)==='?'?'x':lgt(r.logic)}"/>${T(xP+116,y+6,lgt(r.logic),'sglt')}</g>`});
- o=`<rect x="${xP}" y="44" width="150" height="${Math.max(nc?cy(nc-1)+36:0,py(n-1)+30)-44}" rx="10" class="sgbox"/>`+T(xP+75,30,'PIC','sgt')+o;
- return `<svg class="sch sgs" viewBox="0 0 ${W+14} ${H}" style="min-width:${Math.round((W+14)*.62)}px" role="img" aria-label="장비 핀에서 PIC 핀까지 신호 경로"><defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6Z" fill="context-stroke"/></marker></defs>${o}${top}</svg>`}
+ o=`<rect x="${xP}" y="44" width="150" height="${Math.max(nc?cy(nc-1)+50:0,120)-44+30}" rx="10" class="sgbox"/>`+T(xP+75,30,'PIC','sgt')+o;
+ return `<svg class="sch sgs" viewBox="0 0 ${W+14} ${H}" style="min-width:${Math.round((W+14)*.6)}px" role="img" aria-label="장비 핀에서 PIC 핀까지 신호 경로"><defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6Z" fill="context-stroke"/></marker></defs>${o}${top}</svg>`}
 function sum(R){return S.ch.map((c,k)=>{const r=R.ch[k];return `<button type="button" class="sgchip" data-sgsel="${k}" style="border-color:${col(k)}"><i style="background:${col(k)}"></i>${esc(c.name||'채널 '+(k+1))} <b class="${r.logic===null?'bad':''}">${lgt(r.logic)}</b></button>`}).join('')+R.warn.map(w=>`<p class="bad sgw">${w}</p>`).join('')+S.ch.map((c,k)=>R.ch[k].w.length?`<p class="bad sgw">${esc(c.name||'채널 '+(k+1))}: 부품 값을 확인해 주세요 (아래 상세 설정).</p>`:'').join('')}
 function pins(R){let o=`<table class="nt sgp"><thead><tr><th>장비 핀</th><th>장비 출력 상태</th><th>케이블: 보드 핀</th><th>들어가는 곳</th></tr></thead><tbody>`;
  for(let i=0;i<S.n;i++){const s=S.eq[i].st,j=S.map[i],k=sigOf(i),e=R.eq[i],to=!j?'연결 안 됨':S.bg[j-1]?'보드 GND':S.ch.map((c,q)=>c.pin===j?`<span style="color:${col(q)};font-weight:700">${esc(c.name||'채널 '+(q+1))}</span>`:'').filter(Boolean).join(', ')||'쓰는 채널 없음';
@@ -1643,7 +1657,7 @@ function hist(R){const h=S.hist,nc=S.ch.length;if(!nc)return '';const sw=Math.ma
 function rec(lab){const R=solve();S.hist.push({lab,v:R.ch.map(r=>r.Vo),lg:R.ch.map(r=>r.logic)});if(S.hist.length>40)S.hist.shift()}
 function refresh(){const R=solve();if(!S.hist.length)rec('처음');$('sg_sum').innerHTML=sum(R);$('sg_dia').innerHTML=dia(R);$('sg_pins').innerHTML=pins(R);S.ch.forEach((c,k)=>{const e=$('sg_r'+k);if(e)e.innerHTML=res(R,k);const q=$('sg_q'+k);if(q)q.innerHTML=quick(R,k)});const hb=$('sg_hist');hb.innerHTML=hist(R);hb.scrollLeft=1e6}
 function full(){$('out').innerHTML=`<div class="head"><div><div class="k">PIC이 지금 읽는 값</div></div></div><div class="sgsum" id="sg_sum"></div>
- <div class="scroll sgdw" id="sg_dia"></div><p class="lg note" style="margin-top:6px">장비 핀의 <b>HIGH / LOW / OPEN</b>을 누르면 상태가 바뀌어요. 선 색은 신호마다 다르고, 점선은 끊긴(OPEN) 선이에요.</p>
+ <div class="scroll sgdw" id="sg_dia"></div><p class="lg note" style="margin-top:6px">장비 핀의 <b>HIGH / LOW / OPEN</b>을 누르면 상태가 바뀌어요. 선 색은 신호마다 다르고, 점이 흐르는 선은 전류가 흐르는 길, 점선은 끊긴(OPEN) 선이에요.</p>
  <h3 class="sub">변화 기록 (핀 상태를 바꿀 때마다 한 칸)</h3><div class="scroll" id="sg_hist"></div>
  <h3 class="sub">장비 핀과 케이블 핀맵</h3><div class="scroll" id="sg_pins"></div>
  <h3 class="sub">채널 (PIC 핀)</h3><div id="sg_chs">${forms()}</div>`;dirty=false;refresh()}
