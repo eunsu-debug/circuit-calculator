@@ -117,6 +117,17 @@ main{padding-block:28px 48px}
 #ed_tbl tr[data-sel]{cursor:pointer}#ed_tbl tr.on{background:color-mix(in srgb,var(--cu) 14%,transparent)}#ed_tbl small{color:var(--mute)}
 .fig .card.edfull{position:fixed;inset:0;z-index:60;border-radius:0;border:0;overflow:auto;padding:max(10px,env(safe-area-inset-top,0px)) 10px 10px}.edfull .edwrap{height:max(300px,calc(100dvh - 250px))}
 @media (max-width:560px){.edrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.edlib .edrow{flex-wrap:wrap}.edwrap{height:min(64vh,520px)}.edbar .btn{padding:7px 10px;font-size:14px}}
+/* 하네스 선정 */
+.dkpn{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}.dkpn small{color:var(--mute);font-size:13px}.dkpn b{font:700 clamp(22px,4.4vw,34px) "IBM Plex Mono",monospace;letter-spacing:-.01em;overflow-wrap:anywhere}.dkpn span{color:var(--mute);font-size:14px}
+.dks{max-height:none;margin:14px 0 8px}.dks .dkb{fill:var(--panel);stroke:var(--ink);stroke-width:2}.dks .dka{fill:color-mix(in srgb,var(--mute) 22%,var(--panel))}.dks .dkl{stroke:var(--line);stroke-width:2}.dks .dkt{fill:color-mix(in srgb,var(--ink) 78%,var(--panel));stroke:var(--ink);stroke-width:2}.dks .dkw{fill:color-mix(in srgb,var(--cu) 30%,var(--panel));stroke:var(--cu);stroke-width:2}.dks .dkwl{stroke:var(--cu);stroke-width:3;stroke-linecap:round}.dks .dkh{fill:color-mix(in srgb,var(--ink) 55%,var(--panel));stroke:var(--ink);stroke-width:1.5}
+.dks .dkc{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.dks .dkn{font-size:15px;font-weight:700;fill:var(--ink)}.dks .dkx{font-size:13px;fill:var(--mute)}
+.dkwn{margin:8px 0;font-size:14px;border:1px solid var(--warn);border-radius:10px;padding:8px 12px}
+.dkhd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px}.dkhd h2{margin:0}
+.dkt1 td{white-space:normal;vertical-align:top}.dkt1 td.dkm,.dkm{font-family:"IBM Plex Mono",monospace;font-weight:600}.dkt1 td:nth-child(3){white-space:nowrap}.dkt1 td:nth-child(4){font-family:inherit;white-space:nowrap}.dkt1 td:last-child{white-space:nowrap}
+.dkz{margin-bottom:14px}.dkz2{display:grid;grid-template-columns:1.5fr 1fr;gap:8px}.dkz2 label{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:4px}.dkz2 .sel{min-width:0}
+.dkbom td:nth-child(2){min-width:88px}
+@media (max-width:860px){.grid.dkg{grid-template-areas:"ctl" "fig" "info"}}
+@media (max-width:640px){.dkbom thead{display:none}.dkbom tr{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 6px;padding:9px 0;border-bottom:1px solid var(--line)}.dkbom td{border:0;padding:0}.dkbom td:nth-child(2){font-weight:500}.dkbom td:nth-child(3){grid-column:2/4;grid-row:2;white-space:normal;overflow-wrap:anywhere;font-size:15px}.dkbom td:nth-child(4){grid-column:3;grid-row:1;color:var(--mute)}.dkbom td:nth-child(5){grid-column:2/4;grid-row:3;color:var(--mute)}.dkbom td:nth-child(6){grid-column:2/4;grid-row:4;font-size:12px}}
 /* 신호 경로 */
 :root{--sgink:light-dark(#121a16,#e6eee8)}
 .sgdw{border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:6px}.sgs{max-height:none;margin:0}
@@ -162,6 +173,7 @@ main{padding-block:28px 48px}
       <button role="tab" data-t="hex">PIC HEX 실행</button>
       <button role="tab" data-t="ed">회로 편집기</button>
       <button role="tab" data-t="sig">신호 경로</button>
+      <button role="tab" data-t="d38">하네스 선정</button>
     </nav>
   </div>
 </header>
@@ -2148,9 +2160,124 @@ T.sig={title:'신호 경로',ct:'신호 경로 공통 설정',wide:true,ctl:SG.c
  steps:['장비 핀의 상태가 케이블 핀맵을 따라 보드 커넥터 핀으로 전달돼요.','<b>HIGH일 때 켜짐</b>(LED 직접 구동) 채널은 핀이 HIGH일 때, <b>LOW일 때 켜짐</b>(GND 풀다운 제어) 채널은 장비가 핀을 LOW로 당길 때 포토커플러가 켜져요.','포토커플러가 켜지면 PIC 핀이 GND로 당겨져 <b>0</b>, 꺼지면 풀업 저항 때문에 <b>1</b>로 읽혀요.','OPEN이면 전류가 흐를 길이 없어서 포토커플러가 꺼지고 PIC은 1을 읽어요.','실제 전압·전류 계산은 채널의 <b>상세 설정</b>을 펼치면 볼 수 있어요.'],
  tips:'<p><b>GND 핀</b>이 케이블로 이어져야 신호가 전달돼요. 장비 핀 하나를 GND로, 그 핀이 닿는 보드 핀을 보드 GND로 지정해 주세요.</p><p>OPEN일 때의 값이 곧 <b>케이블이 빠졌을 때 PIC이 읽는 값</b>이에요.</p><p>부품 값(저항, CTR 등)이 맞지 않아 0/1이 애매해지면 위쪽에 빨간 안내가 떠요. 그때만 상세 설정을 열어 보면 돼요.</p>'};
 /* ===== /신호 경로 ===== */
+/* ===== 하네스 선정: D38999 시리즈 III → 접점 · 어댑터 · 부트 · 전선 · 수축튜브 · 공구 (DK) ===== */
+const DK=(()=>{
+const SZ=['22D','20','16','12'],IN=25.4;
+/* 쉘: 크기, 나사 M, 어댑터 케이블 입구 E, 부트 홈 F (M85049/69, mm), 부트 번호 */
+const SH={A:[9,12,6.35,13.5,'121'],B:[11,15,9.52,15.4,'132'],C:[13,18,12.7,19.7,'142'],D:[15,22,15.88,21.3,'142'],E:[17,25,19.05,24.5,'153'],F:[19,28,20.62,26.5,'153'],G:[21,31,23.8,30.9,'163'],H:[23,34,26.97,34.4,'163'],J:[25,37,30.18,36.7,'174']};
+/* 부트 202K/222K: H 끝 수축 전 최소, 수축 후 최대, 케이블 지름 범위 (mm) */
+const BT={121:[24,10.4,6.10,19.05],132:[30,14.2,7.11,23.37],142:[31,18,7.62,25.15],153:[36,22.4,8.89,30.48],163:[43,28.2,10.41,34.29],174:[60,35.1,16.26,44.96]};
+/* 인서트 배열 (MIL-STD-1560): 번호, [22D, 20, 16, 12] */
+const ARR={A:[[35,[6,0,0,0]],[98,[0,3,0,0]]],
+B:[[35,[13,0,0,0]],[4,[0,4,0,0]],[5,[0,5,0,0]],[98,[0,6,0,0]],[99,[0,7,0,0]]],
+C:[[35,[22,0,0,0]],[4,[0,0,4,0]],[8,[0,8,0,0]],[98,[0,10,0,0]]],
+D:[[35,[37,0,0,0]],[5,[0,0,5,0]],[15,[0,14,1,0]],[18,[0,18,0,0]],[19,[0,19,0,0]],[97,[0,8,4,0]]],
+E:[[35,[55,0,0,0]],[6,[0,0,0,6]],[8,[0,0,8,0]],[26,[0,26,0,0]],[99,[0,21,2,0]]],
+F:[[35,[66,0,0,0]],[11,[0,0,11,0]],[32,[0,32,0,0]]],
+G:[[35,[79,0,0,0]],[11,[0,0,0,11]],[16,[0,0,16,0]],[39,[0,37,2,0]],[41,[0,41,0,0]]],
+H:[[35,[100,0,0,0]],[21,[0,0,21,0]],[53,[0,53,0,0]],[55,[0,55,0,0]]],
+J:[[35,[128,0,0,0]],[4,[0,48,8,0]],[19,[0,0,0,19]],[24,[0,0,12,12]],[29,[0,0,29,0]],[43,[0,23,20,0]],[61,[0,61,0,0]]]};
+/* 접점: 핀, 소켓, 허용 AWG, 실링 범위(inch), 실링 플러그, 압착 공구(핀/소켓), 삽입·제거 공구 */
+const CT={'22D':{p:'M39029/58-360',s:'M39029/56-348',awg:[22,24,26,28],seal:[.030,.054],plug:'MS27488-22-2',cp:'M22520/2-01 + 포지셔너 M22520/2-09',cs:'M22520/2-01 + 포지셔너 M22520/2-07',ins:'M81969/14-01'},
+'20':{p:'M39029/58-363',s:'M39029/56-351',awg:[20,22,24],seal:[.040,.083],plug:'MS27488-20-2',cp:'M22520/2-01 + 포지셔너 M22520/2-10',cs:'M22520/2-01 + 포지셔너 M22520/2-10',ins:'M81969/14-10'},
+'16':{p:'M39029/58-364',s:'M39029/56-352',awg:[16,18,20],seal:[.065,.109],plug:'MS27488-16-2',cp:'M22520/1-01 + 터릿 M22520/1-04',cs:'M22520/1-01 + 터릿 M22520/1-04',ins:'M81969/14-03'},
+'12':{p:'M39029/58-365',s:'M39029/56-353',awg:[12,14],seal:[.097,.142],plug:'MS27488-12-2',cp:'M22520/1-01 + 터릿 M22520/1-04',cs:'M22520/1-01 + 터릿 M22520/1-04',ins:'M81969/14-04'}};
+const AMP={28:1.5,26:2,24:3,22:5,20:7.5,18:10,16:13,14:17,12:23};
+/* 전선: 완성 외경 (inch), M27500 심선 기호, 실드 기호 */
+const WR={32:{n:'M22759/32',t:'가볍고 얇은 XL-ETFE, 주석도금, 150 °C',c:'SB',sh:'T',T:150,od:{28:.027,26:.032,24:.037,22:.043,20:.050,18:.060,16:.068,14:.085,12:.103}},
+34:{n:'M22759/34',t:'피복이 두꺼운 XL-ETFE, 주석도금, 150 °C',c:'SD',sh:'T',T:150,od:{24:.045,22:.050,20:.058,18:.070,16:.077,14:.094,12:.111}},
+43:{n:'M22759/43',t:'XL-ETFE, 은도금, 200 °C',c:'SP',sh:'S',T:200,od:{26:.040,24:.045,22:.050,20:.058,18:.070,16:.077,14:.094,12:.111}}};
+/* 수축튜브 M23053/5 (2:1): 호칭, 수축 전 최소 내경, 수축 후 최대 내경 (mm) */
+const HS=[['3/64',1.3,.58],['1/16',1.8,.79],['3/32',2.7,1.17],['1/8',3.4,1.57],['3/16',4.9,2.36],['1/4',6.4,3.18],['5/16',8,4],['3/8',9.5,4.75],['1/2',12.7,6.35],['5/8',16.7,8],['3/4',19.1,9.35],['1',25.7,12.7],['1-1/4',32.2,15.9],['1-1/2',38.1,19.1],['2',51,25.4]];
+const TYP=[['26','플러그 (케이블 쪽)'],['20','리셉터클, 벽면 플랜지'],['24','리셉터클, 잼너트']];
+const CLS=[['W','W · 카드뮴 올리브드랩 (가장 흔함)'],['F','F · 무전해 니켈'],['T','T · 니켈-PTFE'],['Z','Z · 아연니켈 검정'],['K','K · 스테인리스']];
+const def=()=>({typ:'26',sh:'B',arr:35,ct:'P',wire:'32',ang:'s',cls:'W',key:'N',awg:{},use:{}});
+let S=def();try{const o=JSON.parse(localStorage.getItem('cc_d38'));if(o&&SH[o.sh]&&ARR[o.sh].some(a=>a[0]===o.arr)&&WR[o.wire])S=Object.assign(def(),o)}catch(_){}
+const save=()=>{try{localStorage.setItem('cc_d38',JSON.stringify(S))}catch(_){}};
+const cnt=()=>ARR[S.sh].find(a=>a[0]===S.arr)[1];
+const sizes=()=>SZ.filter((k,i)=>cnt()[i]),num=k=>cnt()[SZ.indexOf(k)];
+const awgs=k=>CT[k].awg.filter(a=>WR[S.wire].od[a]);
+const mm=v=>(+v.toFixed(v<10?2:1)).toString();
+const opts=(l,sel)=>l.map(([v,t])=>`<option value="${v}"${String(v)===String(sel)?' selected':''}>${t}</option>`).join('');
+const arrOpts=()=>ARR[S.sh].map(a=>[a[0],`${S.sh}${a[0]} · `+SZ.map((k,i)=>a[1][i]?`${k} 크기 ${a[1][i]}핀`:'').filter(Boolean).join(' + ')]);
+function fix(){for(const k of sizes()){const l=awgs(k);if(!l.includes(S.awg[k]))S.awg[k]=l[0];const n=num(k);if(!(S.use[k]>=0&&S.use[k]<=n))S.use[k]=n}}
+function szBox(){fix();return sizes().map(k=>`<div class="dkz"><div class="lab">${k} 크기 접점 (${num(k)}핀)</div><div class="dkz2"><label>전선 굵기<select class="sel" data-dkawg="${k}">${opts(awgs(k).map(a=>[a,`${a} AWG (최대 ${AMP[a]} A)`]),S.awg[k])}</select></label><label>쓰는 핀 수<input class="sel" type="number" inputmode="numeric" min="0" max="${num(k)}" step="1" value="${S.use[k]}" data-dkuse="${k}"></label></div></div>`).join('')}
+function ctl(){fix();return `<div class="f"><label for="dk_typ">커넥터 종류</label><select id="dk_typ" class="sel">${opts(TYP.map(t=>[t[0],`D38999/${t[0]} · ${t[1]}`]),S.typ)}</select></div>
+ <div class="f"><label for="dk_sh">쉘 크기</label><select id="dk_sh" class="sel">${opts(Object.keys(SH).map(k=>[k,`${SH[k][0]} (기호 ${k})`]),S.sh)}</select></div>
+ <div class="f"><label for="dk_arr">인서트 배열 (핀 구성)</label><select id="dk_arr" class="sel">${opts(arrOpts(),S.arr)}</select></div>
+ <div class="f"><label for="dk_ct">접점</label><select id="dk_ct" class="sel">${opts([['P','P · 핀'],['S','S · 소켓']],S.ct)}</select></div>
+ <div class="f"><label for="dk_wire">전선</label><select id="dk_wire" class="sel">${opts(Object.keys(WR).map(k=>[k,`${WR[k].n} · ${WR[k].t}`]),S.wire)}</select></div>
+ <div class="f"><label for="dk_ang">케이블 나가는 방향</label><select id="dk_ang" class="sel">${opts([['s','직선'],['r','90° 꺾임']],S.ang)}</select></div>
+ <div id="dk_sz">${szBox()}</div>
+ <details class="sgdt" style="margin-bottom:14px"><summary>상세 설정 (도금, 키 위치)</summary><div style="margin-top:12px">
+ <div class="f"><label for="dk_cls">클래스 (쉘 재질 · 도금)</label><select id="dk_cls" class="sel">${opts(CLS,S.cls)}</select></div>
+ <div class="f"><label for="dk_key">키 위치</label><select id="dk_key" class="sel">${opts(['N','A','B','C','D','E'].map(k=>[k,k==='N'?'N · 기본':k]),S.key)}</select><small>상대 커넥터와 같은 키여야 끼워져요.</small></div></div></details>`}
+function bundle(ds){const n=ds.length;if(!n)return 0;if(n===1)return ds[0];if(n===2)return ds[0]+ds[1];const q=Math.sqrt(ds.reduce((a,d)=>a+d*d,0));return n===3?q*2.155/Math.sqrt(3):1.2*q}
+const tube=D=>HS.find(h=>h[1]>=D*1.1);
+function calc(){fix();const sh=SH[S.sh],W=WR[S.wire],ks=sizes(),rows=[],ds=[],warn=[];
+ for(const k of ks){const a=S.awg[k],od=W.od[a],c=CT[k],u=S.use[k],n=num(k),ok=od>=c.seal[0]&&od<=c.seal[1];for(let i=0;i<u;i++)ds.push(od*IN);
+  rows.push({k,a,od,c,u,n,ok,pn:`${W.n}-${a}-9`});
+  if(u&&!ok)warn.push(`${k} 크기 접점의 실링 범위는 전선 외경 ${mm(c.seal[0]*IN)}~${mm(c.seal[1]*IN)} mm인데 ${W.n} ${a} AWG는 ${mm(od*IN)} mm예요. ${od<c.seal[0]?'너무 얇아서 뒤쪽 고무가 전선을 못 조여요. 더 굵은 전선이나 피복이 두꺼운 전선(M22759/34)을 쓰거나, 전선에 수축튜브를 한 겹 씌워 굵기를 맞추세요.':'너무 굵어서 고무 구멍에 안 들어가요. 더 얇은 전선을 고르세요.'}`)}
+ const D=bundle(ds),used=ds.length,bt=sh[4],b=BT[bt],bpn=(S.ang==='s'?'202K':'222K')+(S.ang==='r'&&bt==='153'?'152':bt),hb=D?tube(D):null,dmax=Math.max(0,...ds),hw=dmax?tube(dmax):null;
+ if(!used)warn.push('쓰는 핀이 0개예요. 쓰는 핀 수를 넣어 주세요.');
+ if(D>sh[2])warn.push(`전선 다발 약 ${mm(D)} mm가 어댑터 케이블 입구 ${mm(sh[2])} mm보다 굵어요. 전선을 얇게 하거나 쉘을 한 단계 키우세요.`);
+ if(W.T>150)warn.push('M23053/5 수축튜브는 135 °C까지예요. 200 °C 환경이면 고온용 튜브(예: PVDF, PTFE 계열)를 따로 고르세요.');
+ return {sh,W,ks,rows,D,used,bt,b,bpn,hb,hw,dmax,warn,pn:`D38999/${S.typ}${S.cls}${S.sh}${S.arr}${S.ct}${S.key}`,adp:`M85049/69-${sh[0]}${S.cls==='W'?'W':'N'}`}}
+const B={v:['자료 확인','ok'],c:['계산값',''],a:['확인 필요','bad']};
+function items(R){const L=[],soc=S.ct==='S',mt=S.typ==='26';
+ L.push(['①','커넥터',R.pn,'1','쉘 '+R.sh[0]+', '+R.ks.map(k=>`${k} × ${num(k)}`).join(' + ')+(soc?', 소켓':', 핀'),'v']);
+ L.push(['','상대 커넥터',`D38999/${mt?'20':'26'}${S.cls}${S.sh}${S.arr}${soc?'P':'S'}${S.key}`,'1',mt?'벽면 플랜지 리셉터클. 잼너트형이면 /24':'플러그','v']);
+ for(const r of R.rows){L.push(['②',`접점 ${r.k} (${soc?'소켓':'핀'})`,soc?r.c.s:r.c.p,String(r.u),'커넥터에 같이 들어 있는 경우가 많아요. 여분 10% 권장','v']);
+  if(r.n-r.u>0)L.push(['③',`실링 플러그 ${r.k}`,r.c.plug,String(r.n-r.u),'안 쓰는 구멍을 막아요 (접점도 같이 넣기)','v'])}
+ L.push(['④','부트 어댑터 (백쉘)',R.adp,'1',`나사 M${R.sh[1]}×1, 케이블 입구 ${mm(R.sh[2])} mm. 부트를 끼우는 홈이 있는 직선형`,'v']);
+ L.push(['⑤',`수축 부트 (${S.ang==='s'?'직선':'90°'})`,`${R.bpn}-25/86-0`,'1',`Raychem, 접착제 코팅. 케이블 ${mm(R.b[2])}~${mm(R.b[3])} mm. 어댑터 홈 ${mm(R.sh[3])} mm에 수축 후 ${mm(R.b[1])} mm${R.used&&R.D<R.b[2]?`. 다발(약 ${mm(R.D)} mm)이 얇으니 부트가 잡는 자리에 수축튜브를 덧대 ${mm(R.b[2])} mm 이상으로`:''}`,'a']);
+ for(const r of R.rows)if(r.u)L.push(['⑥',`전선 ${r.a} AWG (${r.k}용)`,r.pn,r.u+'가닥',`외경 ${mm(r.od*IN)} mm, 접점 시험 전류 ${AMP[r.a]} A. 끝자리 9 = 흰색`,'v']);
+ if(R.hb)L.push(['⑦','수축튜브 (다발용)',`M23053/5 클래스 1, ${R.hb[0]}인치`,'필요 길이',`다발 약 ${mm(R.D)} mm. 수축 전 ${mm(R.hb[1])} mm → 수축 후 ${mm(R.hb[2])} mm 이하`,'c']);
+ if(R.hw&&R.used>1)L.push(['','수축튜브 (1가닥용)',`M23053/5 클래스 1, ${R.hw[0]}인치`,'필요 길이',`전선 ${mm(R.dmax)} mm 1가닥 보강 · 표식용`,'c']);
+ const seen=new Set;for(const r of R.rows){const t=soc?r.c.cs:r.c.cp;if(!seen.has(t)){seen.add(t);L.push(['⑧',`압착 공구 (${R.rows.filter(x=>(soc?x.c.cs:x.c.cp)===t).map(x=>x.k).join(', ')})`,t,'1','','v'])}}
+ for(const r of R.rows)L.push(['',`삽입 · 제거 공구 ${r.k}`,r.c.ins,'1','플라스틱 양끝형','v']);
+ L.push(['','보호 캡 (선택)',`D38999/${mt?'32':'33'}${S.cls}${R.sh[0]}N`,'1','안 꽂아 둘 때 먼지 · 물 막이','a']);
+ return L}
+function draw(R){const r=S.ang==='r',c=(x,y,t)=>`<g><circle cx="${x}" cy="${y}" r="13" class="dkc"/><text x="${x}" y="${y+5}" text-anchor="middle" class="dkn">${t}</text></g>`;
+ let o=`<rect x="22" y="48" width="96" height="92" rx="8" class="dkb"/>`;for(let x=34;x<112;x+=10)o+=`<line x1="${x}" y1="52" x2="${x}" y2="136" class="dkl"/>`;
+ o+=`<rect x="8" y="62" width="14" height="64" rx="3" class="dkb"/><rect x="118" y="60" width="62" height="68" rx="4" class="dkb dka"/><rect x="180" y="68" width="16" height="52" class="dkb dka"/>`;
+ if(!r){o+=`<path d="M188,60 L250,60 L340,80 L340,108 L250,128 L188,128 Z" class="dkt"/><rect x="340" y="82" width="250" height="24" rx="3" class="dkw"/><rect x="420" y="78" width="90" height="32" rx="5" class="dkh"/>`;
+  for(let i=0;i<3;i++)o+=`<line x1="590" y1="${88+i*6}" x2="${640+i*8}" y2="${78+i*14}" class="dkwl"/>`;
+  o+=c(70,94,'①')+c(150,94,'④')+c(262,94,'⑤')+c(380,94,'⑥')+c(465,94,'⑦')}
+ else{o+=`<path d="M188,60 L262,60 Q290,60 290,90 L284,170 L246,170 L240,128 L188,128 Z" class="dkt"/><rect x="253" y="170" width="24" height="120" rx="3" class="dkw"/><rect x="249" y="205" width="32" height="56" rx="5" class="dkh"/>`;
+  o+=c(70,94,'①')+c(150,94,'④')+c(246,96,'⑤')+c(310,186,'⑥')+c(310,233,'⑦')}
+ o+=`<text x="70" y="34" text-anchor="middle" class="dkx">쉘 ${R.sh[0]}</text><text x="150" y="34" text-anchor="middle" class="dkx">M${R.sh[1]}×1</text>`;
+ return `<svg class="sch dks" viewBox="0 0 ${r?360:680} ${r?300:170}" style="max-width:${r?360:680}px" role="img" aria-label="커넥터, 어댑터, 부트, 전선 다발 조립 순서">${o}</svg>`}
+function render(){const R=calc(),L=items(R);
+ $('out').innerHTML=`<div class="dkpn"><small>선정한 커넥터</small><b>${R.pn}</b><span>D38999/${S.typ} · 클래스 ${S.cls} · 쉘 ${S.sh}(${R.sh[0]}) · 배열 ${S.arr} · ${S.ct==='P'?'핀':'소켓'} · 키 ${S.key}</span></div>
+ ${draw(R)}
+ ${R.warn.map(w=>`<p class="bad dkwn">${w}</p>`).join('')}
+ <div class="dkhd"><h2>한 번에 살 것 목록</h2><button type="button" class="btn" id="dk_copy">목록 복사</button></div>
+ <div class="scroll"><table class="nt dkt1 dkbom"><thead><tr><th></th><th>항목</th><th>품번</th><th>수량</th><th>메모</th><th>근거</th></tr></thead><tbody>${L.map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td><td class="dkm">${l[2]}</td><td>${l[3]}</td><td>${l[4]}</td><td><span class="${B[l[5]][1]}">${B[l[5]][0]}</span></td></tr>`).join('')}</tbody></table></div>
+ <h2 style="margin-top:22px">접점 크기별 전선</h2>
+ <div class="scroll"><table class="nt dkt1"><thead><tr><th>접점</th><th>들어가는 전선</th><th>고른 전선</th><th>외경</th><th>실링 범위</th><th>판정</th></tr></thead><tbody>${R.rows.map(r=>`<tr><td>${r.k}</td><td>${r.c.awg[r.c.awg.length-1]}~${r.c.awg[0]} AWG</td><td class="dkm">${r.a} AWG</td><td>${mm(r.od*IN)} mm</td><td>${mm(r.c.seal[0]*IN)}~${mm(r.c.seal[1]*IN)} mm</td><td>${r.ok?'<span class="ok">맞음</span>':'<span class="bad">안 맞음</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note">실드가 필요하면 같은 심선으로 된 M27500 케이블을 쓰면 돼요. 예: <b class="dkm">M27500-${R.rows[0].a}${R.W.c}2${R.W.sh}23</b> (${R.rows[0].a} AWG, ${R.W.n} 심선 2가닥, ${R.W.sh==='T'?'주석':'은'}도금 실드, XL-ETFE 흰색 자켓). 가운데 숫자 2가 심선 수예요.</p>`;
+ R.txt=L.map(l=>[l[1],l[2],l[3]].join('\t')).join('\n');last=R}
+let last=null;
+function mount(){if(!$('dk_sh'))return;let re=false;const sh=$('dk_sh').value,w=$('dk_wire').value;
+ if(sh!==S.sh){S.sh=sh;S.arr=35;$('dk_arr').innerHTML=opts(arrOpts(),35);re=true}else{const a=+$('dk_arr').value;if(a!==S.arr){S.arr=a;re=true}}
+ if(w!==S.wire){S.wire=w;re=true}
+ S.typ=$('dk_typ').value;S.ct=$('dk_ct').value;S.ang=$('dk_ang').value;S.cls=$('dk_cls').value;S.key=$('dk_key').value;
+ if(re){S.awg={};S.use={};$('dk_sz').innerHTML=szBox()}
+ else{document.querySelectorAll('[data-dkawg]').forEach(e=>S.awg[e.dataset.dkawg]=+e.value);document.querySelectorAll('[data-dkuse]').forEach(e=>{const v=Math.round(+e.value),k=e.dataset.dkuse;if(e.value!==''&&v>=0&&v<=num(k))S.use[k]=v})}
+ save();render()}
+document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.reset==='d38'){S=def();save();DEF.d38=ctl()+`<button class="btn" type="button" data-reset="d38">기본값으로</button>`;return}
+ if(t.id==='dk_copy'&&last){const done=()=>{t.textContent='복사했어요';setTimeout(()=>{t.textContent='목록 복사'},1500)};try{navigator.clipboard.writeText(last.txt).then(done,()=>{})}catch(_){const a=document.createElement('textarea');a.value=last.txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(_){}a.remove()}}});
+return {ctl,mount,calc,get S(){return S}}})();
+window.CCDK=DK;
+T.d38={title:'하네스 선정',ct:'커넥터 고르기',wide:true,ctl:DK.ctl,mount:DK.mount,run:()=>({out:'',steps:[]}),
+ explain:'<p><b>D38999 시리즈 III</b> 커넥터를 고르면 거기에 맞는 접점, 어댑터, 부트, 전선, 수축튜브, 공구를 한 번에 뽑아 줘요.</p>',
+ steps:['쉘 크기와 인서트 배열이 <b>접점 크기와 개수</b>를 정해요. 접점 크기마다 들어가는 전선 굵기가 정해져 있어요 (22D: 28~22 AWG, 20: 24~20, 16: 20~16, 12: 14~12).','전선 외경이 접점 크기의 <b>실링 범위</b> 안이어야 뒤쪽 고무가 전선을 조여서 물이 안 들어가요.','부트 어댑터 <b>M85049/69</b>는 쉘 크기와 같은 번호를 쓰고, 수축 부트는 어댑터의 홈 지름보다 수축 후 지름이 작은 것 중 가장 큰 것으로 골라요.','전선 다발 지름은 <b>1.2 × √(전선 지름² 의 합)</b>으로 어림해요. 수축튜브는 수축 전 내경이 다발의 1.1배 이상인 가장 작은 호칭이에요.','공구는 접점 크기와 핀 · 소켓에 따라 포지셔너가 달라요.'],
+ tips:'<p><b>근거</b> 칸이 <span class="ok">자료 확인</span>이면 규격표나 제조사 자료에서 직접 확인한 값이에요. <span class="bad">확인 필요</span>는 주문 전에 대리점에 한 번 더 확인해 주세요.</p><p>부트 품번은 TE(Raychem) 카탈로그 치수로 맞춘 것이고, 끝의 <b>-25/86-0</b>(내유성 재질, 접착제 코팅, 검정)은 흔히 쓰는 예시예요.</p><p>전류 값은 접점 <b>시험 전류</b>예요. 다발로 묶으면 열이 쌓이니 실제로는 여유를 두세요.</p><p>확인한 자료: NASA NEPP D38999 · M22759 · M27500 표, Glenair AS85049/69 · 공구표 · M22759/43, Amphenol 38999 카탈로그(접점, 실링 플러그, 실링 범위, 시험 전류), TE 몰드 부트 카탈로그, M23053/5 치수표.</p><p>시리즈 I · II, 크기 8 · 10 접점, 동축 · 트윈액스 배열은 아직 넣지 않았어요.</p>'};
+/* ===== /하네스 선정 ===== */
 const host=$('ctls');
 for(const k in T){const d=document.createElement('div');d.id='c_'+k;d.innerHTML=T[k].ctl()+`<button class="btn" type="button" data-reset="${k}">기본값으로</button>`;d.hidden=true;host.appendChild(d);DEF[k]=d.innerHTML}
-function show(k){if(!T[k])k='ohm';cur=k;document.querySelector('main .grid').classList.toggle('wide',!!T[k].wide);for(const t in T)$('c_'+t).hidden=t!==k;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));$('ctlTitle').textContent=T[k].ct||T[k].title+' 값 입력';document.querySelector('main .grid').classList.toggle('edg',k==='ed'||k==='sig');$('out').classList.remove('edfull');document.documentElement.style.overflow='';$('explain').innerHTML=T[k].explain;$('tips').innerHTML=T[k].tips;update()}
+function show(k){if(!T[k])k='ohm';cur=k;document.querySelector('main .grid').classList.toggle('wide',!!T[k].wide);for(const t in T)$('c_'+t).hidden=t!==k;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));$('ctlTitle').textContent=T[k].ct||T[k].title+' 값 입력';document.querySelector('main .grid').classList.toggle('edg',k==='ed'||k==='sig');document.querySelector('main .grid').classList.toggle('dkg',k==='d38');$('out').classList.remove('edfull');document.documentElement.style.overflow='';$('explain').innerHTML=T[k].explain;$('tips').innerHTML=T[k].tips;update()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){history.replaceState(null,'','#'+b.dataset.t);show(b.dataset.t)}});
 let mcT=0;host.addEventListener('input',e=>{if(e.target.id==='hx_file')return;if(/^hx_(pins|txt|watch)$/.test(e.target.id)){clearTimeout(mcT);mcT=setTimeout(update,700);return}if(e.target.id==='mc_code'||e.target.id==='mc_sch'){clearTimeout(mcT);mcT=setTimeout(update,e.target.id==='mc_code'?600:300);return}update()});
 host.addEventListener('keydown',e=>{const t=e.target;if(t.id==='mc_code'&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();const a=t.selectionStart,b=t.selectionEnd;t.value=t.value.slice(0,a)+'    '+t.value.slice(b);t.selectionStart=t.selectionEnd=a+4;clearTimeout(mcT);mcT=setTimeout(update,600)}});
