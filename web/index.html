@@ -117,6 +117,28 @@ main{padding-block:28px 48px}
 #ed_tbl tr[data-sel]{cursor:pointer}#ed_tbl tr.on{background:color-mix(in srgb,var(--cu) 14%,transparent)}#ed_tbl small{color:var(--mute)}
 .fig .card.edfull{position:fixed;inset:0;z-index:60;border-radius:0;border:0;overflow:auto;padding:max(10px,env(safe-area-inset-top,0px)) 10px 10px}.edfull .edwrap{height:max(300px,calc(100dvh - 250px))}
 @media (max-width:560px){.edrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.edlib .edrow{flex-wrap:wrap}.edwrap{height:min(64vh,520px)}.edbar .btn{padding:7px 10px;font-size:14px}}
+/* 신호 경로 */
+:root{--sgink:light-dark(#121a16,#e6eee8)}
+.sgdw{border:1px solid var(--line);border-radius:12px;margin-top:12px;padding:6px}.sgs{max-height:none;margin:0}
+.sgs .sgbox{fill:var(--panel);stroke:var(--line);stroke-width:1.5}.sgs .sgopt{fill:var(--bg);stroke-width:2}
+.sgs .sgt{font-size:15px;font-weight:700;fill:var(--ink)}.sgs .sgn{font:600 15px "IBM Plex Mono",monospace;fill:var(--ink);stroke:none}
+.sgs .sgv{font:600 14px "IBM Plex Mono",monospace;fill:var(--ink)}.sgs .sgvb{font:600 22px "IBM Plex Mono",monospace}
+.sgs .sgpn{font:600 16px "IBM Plex Mono",monospace;fill:var(--ink);stroke:none}
+.sgs .sgpin{cursor:pointer}.sgs .sgb{stroke-width:2;stroke:var(--ink);fill:var(--bg)}.sgs .sgbH{fill:var(--ink)}.sgs .sgbZ{stroke:var(--mute);stroke-dasharray:4 4}.sgs .sgbG{stroke:var(--line);fill:var(--line)}
+.sgs .sgbt{font-size:13px;font-weight:700;stroke:none;fill:var(--ink)}.sgs .sgbtH{fill:var(--bg)}.sgs .sgbtZ{fill:var(--mute)}.sgs .sgpin:hover .sgb{stroke:var(--cu)}
+.sgs .sglg{fill:var(--bg);stroke:var(--ink);stroke-width:2}.sgs .sglg1{fill:var(--ink)}.sgs .sglgx{stroke:var(--warn)}.sgs .sglt{font:600 17px "IBM Plex Mono",monospace;stroke:none;fill:var(--ink)}.sgs .sglg1+.sglt{fill:var(--bg)}.sgs .sglgx+.sglt{fill:var(--warn)}
+.sgs .sgfl{stroke:var(--bg);stroke-width:2.2;stroke-dasharray:1 12;opacity:.95}
+.sgsum{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.sgw{flex-basis:100%;margin:4px 0 0;font-size:15px;font-weight:500}
+.sgchip{font:inherit;font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:8px;border:2px solid;border-radius:999px;background:var(--bg);color:var(--ink);padding:6px 14px;cursor:pointer;min-height:42px}.sgchip i,.sgsw{display:inline-block;width:12px;height:12px;border-radius:50%}.sgsw{margin-right:8px}.sgchip b{font:600 20px "IBM Plex Mono",monospace}.sgchip small{color:var(--mute);font:500 13px "IBM Plex Mono",monospace}
+.sgseg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}.sgseg button{font:inherit;font-size:13px;font-weight:500;border:0;border-left:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;min-height:38px;cursor:pointer}.sgseg button:first-child{border-left:0}.sgseg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sgp td{font-family:inherit!important}.sgp .sgm{font-family:"IBM Plex Mono",monospace!important}.sgsl{width:auto;padding:7px 8px;font-size:14px}
+.sgbg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:14px}.sgbg span{margin-right:6px;color:var(--mute)}
+.sgc{border:1px solid var(--line);border-left:6px solid;border-radius:12px;padding:14px;margin-bottom:14px}.sgch{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:12px;font-size:14px;color:var(--mute)}.sgch b{font-size:17px}.sgch .btn{min-height:36px;padding:5px 10px;font-size:13px}
+.sgtt tr.on{background:color-mix(in srgb,var(--cu) 14%,transparent)}.sgh text{font:13px "IBM Plex Sans KR",sans-serif;fill:var(--mute)}
+.sgs .sgon{font-size:17px;font-weight:700}.sgs .sgsm{font-size:12px;fill:var(--mute)}
+.sgrow{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:flex-end}.sgrow>b{font-size:17px;align-self:center;margin-right:4px}.sgrow .edf{flex:1 1 150px}.sgrow .btn{min-height:40px}
+.sgq{margin:12px 0 0;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}.sgq span{border:1px solid var(--line);border-radius:8px;padding:3px 10px}.sgq span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.sgq b{font-family:"IBM Plex Mono",monospace}.sgq span.on .bad{color:inherit}
+.sgdt{margin-top:12px;font-size:14px}.sgdt summary{cursor:pointer;font-weight:500;color:var(--mute);padding:4px 0}
 </style>
 
 <header class="top band">
@@ -139,6 +161,7 @@ main{padding-block:28px 48px}
       <button role="tab" data-t="mcu">가상 MCU</button>
       <button role="tab" data-t="hex">PIC HEX 실행</button>
       <button role="tab" data-t="ed">회로 편집기</button>
+      <button role="tab" data-t="sig">신호 경로</button>
     </nav>
   </div>
 </header>
@@ -1946,9 +1969,188 @@ T.ed={title:'회로 편집기',ct:'회로 편집기 설정',wide:true,ctl:ED.ctl
  steps:['위쪽 <b>부품 버튼</b>을 누르고 빈 곳을 누르면 부품이 놓여요. 누른 채 끌면 방향과 길이를 직접 정할 수 있어요.','<b>단자(끝점)에서 끌면 배선</b>이 그려져요. 배선 버튼을 눌러 두고 여러 줄을 이어 그려도 돼요. 빨간 고리는 아직 아무 데도 연결되지 않은 단자예요.','부품을 누르면 아래에 값 입력 칸이 나와요. <code>10k</code>, <code>4.7u</code>, <code>100n</code>, <code>2.2M</code>처럼 써도 돼요.','선택한 부품의 양 끝 동그라미를 끌면 길이·방향이 바뀌고, 몸통을 끌면 옮겨져요. 빈 곳을 끌면 화면이 움직이고, 휠이나 두 손가락으로 확대해요.','선택된 스위치·MCU 출력을 한 번 더 누르면 켜짐/꺼짐이 바뀌어요.','<b>테스트 포인트</b>를 놓거나 부품에서 \'그래프에 표시\'를 누르면 아래에 파형 그래프가 생겨요.','키보드: <code>R</code> 회전, <code>W</code> 배선, <code>Delete</code> 지우기, <code>Ctrl+Z</code> 되돌리기, <code>Space</code> 실행/멈춤.'],
  tips:'<p><b>GND 기호</b>를 꼭 하나 놓아 주세요. 전원 단자(+5 V 같은 것)와 MCU 출력은 GND를 기준으로 전압을 내요.</p><p><b>처음부터</b>는 콘덴서가 비어 있는 전원 켜는 순간부터 다시 보고, <b>정상 상태</b>는 충분히 시간이 지난 뒤의 값을 바로 보여 줘요.</p><p>정격 전력·정격 전압·포화 전류를 넣어 두면 넘었을 때 부품이 빨갛게 표시돼요. 부품 선정 탭에서 고른 부품은 정격이 같이 따라와요.</p><p>Falstad(circuitjs)에서 <b>파일 → 텍스트로 내보내기</b> 한 내용을 왼쪽 칸에 붙여 넣으면 같은 회로를 불러와요.</p>'};
 /* ===== /회로 편집기 ===== */
+/* ===== 신호 경로: 장비 D-SUB → 케이블 핀맵 → 포토커플러 → PIC 입력 (SG) ===== */
+const SG=(()=>{
+const LS='cc_sig',SN={H:'HIGH',L:'LOW',Z:'OPEN',G:'GND'};
+const PAL=[['#d9480f','#ff922b'],['#1971c2','#74c0fc'],['#2f9e44','#69db7c'],['#9c36b5','#da77f2'],['#c2255c','#f783ac'],['#0c8599','#3bc9db'],['#a07900','#ffd43b'],['#5f3dc4','#b197fc']];
+const col=k=>`light-dark(${PAL[k%PAL.length][0]},${PAL[k%PAL.length][1]})`;
+/* 포토커플러는 MOCD207M 고정 (데이터시트: Vf 1.25 V typ, CTR 최소 100% @10 mA, Vce(sat) 최대 0.4 V, If 최대 60 mA, Vr 6 V) */
+const OPT={Vf:1.25,CTR:100,Vce:.4,Ifm:60,Vr:6};
+const newCh=(name,pin,mode)=>({name,pin,mode,Rled:330,Rsh:0,Rpu:10000,Vsup:5,...OPT});
+function def(n=9){const eq=[],map=[],bg=[];for(let i=0;i<n;i++){eq.push({st:'Z'});map.push(i+1);bg.push(false)}
+ eq[0].st='H';eq[1].st='L';eq[4].st='G';bg[4]=true;
+ return {n,eq,map,bg,ch:[newCh('RA1',1,'A'),newCh('RA2',2,'B'),newCh('RA3',3,'A')],g:{VH:5,RH:100,RL:100,VDD:5,inl:'ttl',VIH:2,VIL:.8},hist:[]}}
+function resize(n){while(S.eq.length<n){S.eq.push({st:'Z'});S.map.push(S.eq.length);S.bg.push(false)}S.eq.length=S.map.length=S.bg.length=n;S.map=S.map.map(j=>j>n?0:j);S.ch.forEach(c=>{if(c.pin>n)c.pin=0});S.n=n}
+let S=def(),dirty=true;
+try{const o=JSON.parse(localStorage.getItem(LS)||'null');if(o&&o.n&&Array.isArray(o.eq)&&o.eq.length===o.n&&Array.isArray(o.map)&&Array.isArray(o.bg)&&Array.isArray(o.ch)&&o.g){S=o;S.hist=[];S.ch=S.ch.map(c=>Object.assign(newCh('',0,'A'),c,OPT))}}catch(e){}
+const save=()=>{try{const {hist,...o}=S;localStorage.setItem(LS,JSON.stringify(o))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pR=s=>{const m=/^\s*(-?[\d.]+(?:e-?\d+)?)\s*([kKMmRr]?)\s*(?:Ω|ohm)?\s*$/.exec(String(s).replace(/,/g,''));return m?parseFloat(m[1])*({k:1e3,K:1e3,M:1e6,m:1e-3})[m[2]]||(m&&!/[kKMm]/.test(m[2])?parseFloat(m[1]):NaN):NaN};
+const fR=v=>v>=1e6?+(v/1e6).toPrecision(4)+'M':v>=1e3?+(v/1e3).toPrecision(4)+'k':String(+v.toPrecision(4));
+const fv=v=>isFinite(v)?(Math.abs(v)<5e-4?'0 V':(+v.toFixed(Math.abs(v)<10?2:1))+' V'):'떠 있음';
+const fa=v=>Math.abs(v)<1e-7?'0 A':si(v,'A');
+function thr(){const G=S.g;if(G.inl==='st')return [.8*G.VDD,.2*G.VDD];if(G.inl==='c')return [G.VIH,G.VIL];return G.VDD>=4.5?[2,.8]:[.25*G.VDD+.8,.15*G.VDD]}
+/* Rled + (LED ∥ Rsh) 에 Vd가 걸릴 때 */
+function chI(c,Vd){const Rl=Math.max(c.Rled,1e-3),Rp=1/(1e-8+(c.Rsh>0?1/c.Rsh:0));
+ if(Vd*Rp/(Rl+Rp)<c.Vf){const I=Vd/(Rl+Rp);return {I,If:0,Vled:I*Rp,Ish:c.Rsh>0?I*Rp/c.Rsh:0}}
+ const I=(Vd-c.Vf)/Rl;return {I,If:Math.max(0,I-c.Vf/Rp),Vled:c.Vf,Ish:c.Rsh>0?c.Vf/c.Rsh:0}}
+function solve(ov){const G=S.g,n=S.n,st=i=>ov&&ov[i]!==undefined?ov[i]:S.eq[i].st,warn=[];
+ const gl=S.eq.some((e,i)=>st(i)==='G'&&S.map[i]&&S.bg[S.map[i]-1]);
+ if(!gl)warn.push('장비 GND와 보드 GND가 케이블로 이어져 있지 않아요. 전류가 돌아올 길이 없어서 모든 입력이 OPEN처럼 동작해요.');
+ const pin=[],eq=S.eq.map(()=>({V:NaN,I:0}));
+ for(let j=1;j<=n;j++){const src=[];S.map.forEach((m,i)=>{if(m!==j||!gl)return;const s=st(i);if(s==='Z')return;src.push({i,V:s==='H'?G.VH:0,R:Math.max(s==='H'?G.RH:s==='L'?G.RL:1e-3,1e-3)})});
+  const chs=S.ch.filter(c=>c.pin===j);let V;
+  if(S.bg[j-1])V=0;
+  else if(!src.length&&!chs.length)V=NaN;
+  else{const f=v=>src.reduce((a,s)=>a+(s.V-v)/s.R,0)-chs.reduce((a,c)=>a+(c.mode==='A'?chI(c,v).I:-chI(c,c.Vsup-v).I),0);
+   let lo=-1,hi=Math.max(G.VH,0,...chs.map(c=>c.Vsup))+1;for(let k=0;k<70;k++){const m=(lo+hi)/2;if(f(m)>0)lo=m;else hi=m}V=(lo+hi)/2}
+  pin.push({V,drv:src.length>0});
+  src.forEach(s=>{eq[s.i].I=isFinite(V)?(s.V-V)/s.R:0});
+  if(S.bg[j-1])src.forEach(s=>{if(s.V>0.5)warn.push(`장비 ${s.i+1}번 핀(HIGH)이 보드 GND 핀 ${j}번에 닿아 있어요. ${fa(s.V/s.R)}가 그대로 GND로 흘러요.`)});
+  if(src.filter(s=>S.eq[s.i]&&st(s.i)!=='G').length>1&&new Set(src.map(s=>s.V)).size>1)warn.push(`보드 ${j}번 핀에 장비 핀 여러 개가 서로 다른 값으로 묶여 있어요 (출력끼리 충돌).`)}
+ S.map.forEach((m,i)=>{const s=st(i);eq[i].V=m?pin[m-1].V:(s==='H'?G.VH:s==='Z'?NaN:0);if(m&&!gl)eq[i].V=pin[m-1].V});
+ const [VIH,VIL]=thr();
+ const ch=S.ch.map(c=>{const Vp=c.pin?pin[c.pin-1].V:NaN,B=c.mode==='B';let r;
+  if(!c.pin||!isFinite(Vp))r=B?chI(c,0):chI(c,0);else r=B?chI(c,c.Vsup-Vp):chI(c,Vp);
+  const Rl=Math.max(c.Rled,1e-3),Va=B?c.Vsup-r.I*Rl:(isFinite(Vp)?Vp-r.I*Rl:0),Vk=B?(isFinite(Vp)?Vp:Va-r.Vled):0;
+  const Rpu=Math.max(c.Rpu,1e-3),Icav=c.CTR/100*r.If,Isat=Math.max(0,(G.VDD-c.Vce)/Rpu),sat=Icav>=Isat&&Isat>0,Ic=sat?Isat:Icav,Vo=G.VDD-Ic*Rpu;
+  const logic=Vo>=VIH?1:Vo<=VIL?0:null,w=[];
+  if(r.If*1e3>c.Ifm)w.push(`LED 전류 ${fa(r.If)}가 최대 정격 ${c.Ifm} mA를 넘어요. Rled를 키워 주세요.`);
+  if(r.If>1e-6&&!sat)w.push(logic===0?`트랜지스터가 완전히 켜지지(포화) 않았어요. 지금은 0으로 읽히지만 여유가 없어요.`:`LED는 켜졌지만 컬렉터 전류가 모자라 PIC 핀이 ${fv(Vo)}까지만 내려가요. Rled를 줄이거나 풀업 저항을 키워 주세요.`);
+  else if(sat&&Icav/Isat<2)w.push(`포화 여유가 ${(Icav/Isat).toFixed(1)}배뿐이에요. Rled를 줄이거나 풀업 저항을 키우면 여유가 늘어요.`);
+  if(r.Vled<-c.Vr)w.push(`LED에 역전압 ${fv(-r.Vled)}가 걸려요 (한계 ${c.Vr} V). LED와 반대 방향으로 다이오드를 달거나 Vsup을 장비 HIGH 전압 이상으로 맞춰 주세요.`);
+  if(logic===null)w.push(`PIC 핀 전압 ${fv(Vo)}가 VIL(${fv(VIL)})과 VIH(${fv(VIH)}) 사이라서 0인지 1인지 정해지지 않아요.`);
+  if(!c.pin)w.push('보드 커넥터 핀이 지정되지 않았어요.');
+  return {Vp,I:r.I,If:r.If,Ish:r.Ish,Vled:r.Vled,Va,Vk,Icav,Isat,sat,Ic,Vo,logic,m:Isat>0?Icav/Isat:0,PR:r.I*r.I*Rl,w}});
+ return {gl,pin,eq,ch,warn,VIH,VIL}}
+const feed=k=>{const c=S.ch[k];return c.pin?S.map.findIndex((m,i)=>m===c.pin&&S.eq[i].st!=='G'):-1};
+const sigOf=i=>{const j=S.map[i];return j?S.ch.findIndex(c=>c.pin===j):-1};
+const lgt=l=>l===1?'1':l===0?'0':'?';
+/* ---------- 그림 ---------- */
+function dia(R){const n=S.n,pg=n>15?24:n>9?28:34,py=i=>74+i*pg,nc=S.ch.length,rh=184,cy=k=>122+k*rh;
+ const x0=476+nc*14,xo=x0+200,xn=x0+420,xP=x0+590,W=xP+150,H=Math.max(py(n-1)+46,nc?cy(nc-1)+112:0,260);
+ const T=(x,y,t,cls='nm',a='middle',ex='')=>`<text x="${x}" y="${y}" text-anchor="${a}" class="${cls}" ${ex}>${t}</text>`;
+ const ln=(d,c,w=2.6,ex='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${ex}/>`;
+ const fl=(d,I)=>Math.abs(I)>1e-6?`<path class="flow sgfl" style="animation-duration:${flowDur(Math.abs(I)).toFixed(2)}s" d="${d}"/>`:'';
+ let o='',top='';
+ o+=`<rect x="14" y="44" width="150" height="${py(n-1)-44+30}" rx="10" class="sgbox"/>`+T(89,30,`장비 (D-SUB ${n}핀)`,'sgt');
+ o+=`<rect x="372" y="44" width="60" height="${py(n-1)-44+30}" rx="10" class="sgbox"/>`+T(402,30,'보드 커넥터','sgt')+T(268,30,'케이블 핀맵','sgt');
+ for(let j=1;j<=n;j++){const y=py(j-1);o+=T(402,y+5,j,'sgn');if(S.bg[j-1])o+=ln(`M432,${y}H452`,'var(--wire)')+`<path d="M452,${y-9}V${y+9}M457,${y-6}V${y+6}M462,${y-3}V${y+3}" stroke="var(--wire)" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
+ for(let i=0;i<n;i++){const y=py(i),s=S.eq[i].st,j=S.map[i],k=sigOf(i),c=k>=0?col(k):s==='G'?'var(--wire)':'var(--mute)',e=R.eq[i];
+  o+=T(34,y+5,i+1,'sgn');
+  o+=`<g class="sgpin" data-sgcyc="${i}" role="button" aria-label="장비 ${i+1}번 핀 ${SN[s]}"><rect x="52" y="${y-13}" width="78" height="26" rx="13" class="sgb sgb${s}"/>${T(91,y+5,SN[s],'sgbt sgbt'+s)}</g>`;
+  o+=`<circle cx="146" cy="${y}" r="6" fill="${k>=0?c:'var(--bg)'}" stroke="${c}" stroke-width="2.4"/>`+ln(`M152,${y}H164`,c);
+  if(j){const y2=py(j-1),d=`M164,${y}L372,${y2}`,live=s!=='Z'&&R.gl;o+=ln(d,c,k>=0?3.2:2,live?'':'stroke-dasharray="5 6" opacity=".75"');
+   o+=e.I>0?fl(d,e.I):fl(`M372,${y2}L164,${y}`,e.I);
+   if(isFinite(e.V)&&(k>=0||s!=='Z'))top+=T(172,y-7,fv(e.V),'sgv','start',`style="fill:${c}"`)}
+  else o+=ln(`M164,${y}h14`,c,2,'stroke-dasharray="3 5"')+`<path d="M182,${y-5}l10,10m0,-10l-10,10" stroke="var(--mute)" stroke-width="2"/>`}
+ S.ch.forEach((ch,k)=>{const y=cy(k),r=R.ch[k],c=col(k),B=ch.mode==='B',lx=466+k*14,yt=B?y+64:y,on=r.If>1e-6;
+  /* 커넥터 → 채널 */
+  if(ch.pin){const yp=py(ch.pin-1),d=`M432,${yp}H${lx}V${yt}H${x0}`;o+=ln(d,c,3.2);
+   o+=B?fl(`M${xo},${y+64}H${lx}V${yp}H432`,r.I):fl(d+`H${xo}`,r.I)}
+  else o+=T(x0-6,yt+5,'핀 없음','nm','end');
+  top+=T(x0+2,yt-9,fv(r.Vp),'sgv','start',`style="fill:${c}"`);
+  if(B){o+=ln(`M${x0},${y+64}H${xo}`,c,3.2)+ln(`M${x0+22},${y}H${xo}`,c,3.2)+`<circle cx="${x0+18}" cy="${y}" r="5" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>`+T(x0+18,y-28,'Vsup','nm')+T(x0+18,y-11,fv(ch.Vsup),'sgv')+fl(`M${x0+22},${y}H${xo}`,r.I)}
+  else{o+=ln(`M${x0},${y}H${xo}`,c,3.2)+ln(`M${xo},${y+64}H${x0+150}`,'var(--wire)')+gnd(x0+150,y+80)}
+  o+=resH(x0+90,y).replace('var(--wire)',c)+T(x0+90,y-36,`Rled ${fR(ch.Rled)}`,'nm')+T(x0+90,y-19,fa(r.I),'sgv');
+  if(ch.Rsh>0){const xs=x0+150;o+=ln(`M${xs},${y}V${y+64}`,'var(--wire)')+resV(xs,y+32)+dot(xs,y)+dot(xs,y+64)+T(xs-18,y+28,`Rsh ${fR(ch.Rsh)}`,'nm','end')+T(xs-18,y+45,fa(r.Ish),'sgv','end')}
+  /* 포토커플러 */
+  o+=`<rect x="${xo}" y="${y-24}" width="130" height="116" rx="8" class="sgopt" style="stroke:${c}"/>`;
+  const lxp=xo+30,ly=y+32;o+=ln(`M${xo},${y}H${lxp}V${ly-10}M${lxp},${ly+10}V${y+64}H${xo}`,c)+(on?`<circle cx="${lxp}" cy="${ly}" r="24" fill="${c}" opacity="${Math.min(.45,.15+r.If*30)}"/>`:'')+`<path d="M${lxp-11},${ly-10}H${lxp+11}L${lxp},${ly+10}Z" fill="${on?c:'var(--bg)'}" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`+ln(`M${lxp-11},${ly+10}H${lxp+11}`,c);
+  o+=`<path d="M${lxp+20},${ly-8}h16M${lxp+20},${ly+6}h16" stroke="${on?c:'var(--mute)'}" stroke-width="2" marker-end="url(#ah)" fill="none" ${on?'':'stroke-dasharray="3 4"'}/>`;
+  const tx=xo+88;o+=ln(`M${tx},${ly-16}V${ly+16}`,c,4)+ln(`M${tx},${ly-7}L${tx+22},${ly-22}V${y}H${xo+130}M${tx},${ly+7}L${tx+22},${ly+22}V${y+64}H${xo+130}`,c)+`<path d="M${tx+22},${ly+22}l-9,-1.5l5,-7z" fill="${c}"/>`;
+  o+=T(xo+65,y+84,`If ${fa(r.If)}`,'sgv')+T(xo+65,y-32,'MOCD207M','nm');
+  o+=ln(`M${xo+130},${y+64}H${xo+158}`,'var(--wire)')+gnd(xo+158,y+80);
+  /* 풀업 → PIC */
+  o+=ln(`M${xo+130},${y}H${xP}`,c,3.2)+ln(`M${xn},${y-76}V${y}`,c)+resV(xn,y-42).replace('var(--wire)',c)+dot(xn,y).replace('var(--wire)',c)+`<circle cx="${xn}" cy="${y-80}" r="5" fill="var(--bg)" stroke="${c}" stroke-width="2.4"/>`+T(xn,y-90,`VDD ${fv(S.g.VDD)}`,'nm');
+  o+=T(xn+20,y-46,`Rpu ${fR(ch.Rpu)}`,'nm','start')+T(xn+20,y-29,fa(r.Ic),'sgv','start')+fl(`M${xn},${y-76}V${y}H${xo+130}`,r.Ic);
+  top+=T(xn+122,y-10,fv(r.Vo),'sgvb','middle',`style="fill:${c}"`)+T(xn+122,y+22,r.logic===null?'불확정':r.logic?'HIGH':'LOW','nm');
+  top+=`<g data-sgsel="${k}" class="sgpin"><rect x="${xP+8}" y="${y-17}" width="134" height="34" rx="8" fill="${c}" opacity=".16"/><circle cx="${xP}" cy="${y}" r="6" fill="${c}"/>${T(xP+18,y+6,esc(ch.name||'핀'),'sgpn','start')}<rect x="${xP+98}" y="${y-13}" width="36" height="26" rx="6" class="sglg sglg${lgt(r.logic)==='?'?'x':lgt(r.logic)}"/>${T(xP+116,y+6,lgt(r.logic),'sglt')}</g>`});
+ o=`<rect x="${xP}" y="44" width="150" height="${Math.max(nc?cy(nc-1)+50:0,120)-44+30}" rx="10" class="sgbox"/>`+T(xP+75,30,'PIC','sgt')+o;
+ return `<svg class="sch sgs" viewBox="0 0 ${W+14} ${H}" style="min-width:${Math.round((W+14)*.6)}px" role="img" aria-label="장비 핀에서 PIC 핀까지 신호 경로"><defs><marker id="ah" viewBox="0 0 6 6" refX="5" refY="3" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L6,3L0,6Z" fill="context-stroke"/></marker></defs>${o}${top}</svg>`}
+function sum(R){return S.ch.map((c,k)=>{const r=R.ch[k];return `<button type="button" class="sgchip" data-sgsel="${k}" style="border-color:${col(k)}"><i style="background:${col(k)}"></i>${esc(c.name||'채널 '+(k+1))} <b class="${r.logic===null?'bad':''}">${lgt(r.logic)}</b></button>`}).join('')+R.warn.map(w=>`<p class="bad sgw">${w}</p>`).join('')+S.ch.map((c,k)=>R.ch[k].w.length?`<p class="bad sgw">${esc(c.name||'채널 '+(k+1))}: 부품 값을 확인해 주세요 (아래 상세 설정).</p>`:'').join('')}
+function pins(R){let o=`<table class="nt sgp"><thead><tr><th>장비 핀</th><th>장비 출력 상태</th><th>케이블: 보드 핀</th><th>들어가는 곳</th></tr></thead><tbody>`;
+ for(let i=0;i<S.n;i++){const s=S.eq[i].st,j=S.map[i],k=sigOf(i),e=R.eq[i],to=!j?'연결 안 됨':S.bg[j-1]?'보드 GND':S.ch.map((c,q)=>c.pin===j?`<span style="color:${col(q)};font-weight:700">${esc(c.name||'채널 '+(q+1))}</span>`:'').filter(Boolean).join(', ')||'쓰는 채널 없음';
+  o+=`<tr><td><i class="sgsw" style="background:${k>=0?col(k):'var(--line)'}"></i>${i+1}</td><td><div class="sgseg">${['H','L','Z','G'].map(v=>`<button type="button" data-sgeq="${i}" data-st="${v}" aria-pressed="${s===v}">${SN[v]}</button>`).join('')}</div></td><td><select class="sel sgsl" data-sgmap="${i}" aria-label="장비 ${i+1}번 핀이 이어지는 보드 핀"><option value="0">연결 안 함</option>${S.map.map((_,q)=>`<option value="${q+1}"${j===q+1?' selected':''}>${q+1}번</option>`).join('')}</select></td><td>${to}</td></tr>`}
+ o+=`</tbody></table><div class="sgbg"><span>보드에서 GND로 쓰는 커넥터 핀</span>${S.bg.map((b,j)=>`<button type="button" class="edc${b?' on':''}" data-sgbg="${j}" aria-pressed="${b}">${j+1}</button>`).join('')}</div>`;return o}
+const OPEN=new Set();
+const FL=[['Rled','LED 저항 Rled','Ω',1],['Rsh','LED 병렬 저항 Rsh (0 = 없음)','Ω',1],['Rpu','풀업 저항 Rpu','Ω',1],['Vsup','LED 전원 Vsup','V',0,'B']];
+function forms(){return S.ch.map((c,k)=>`<div class="sgc" id="sg_c${k}" style="border-left-color:${col(k)}"><div class="sgrow"><b style="color:${col(k)}">채널 ${k+1}</b>
+ <label class="edf"><span>PIC 핀 이름</span><div class="iu"><input type="text" data-sgk="${k}" data-sgf="name" value="${esc(c.name)}" maxlength="12"></div></label>
+ <label class="edf"><span>보드 커넥터 핀</span><select class="sel" data-sgk="${k}" data-sgs="pin"><option value="0">지정 안 함</option>${S.map.map((_,q)=>`<option value="${q+1}"${c.pin===q+1?' selected':''}>${q+1}번${S.bg[q]?' (GND)':''}</option>`).join('')}</select></label>
+ <label class="edf"><span>포토커플러가 켜지는 때</span><select class="sel" data-sgk="${k}" data-sgs="mode"><option value="A"${c.mode==='A'?' selected':''}>HIGH일 때 (LED 직접 구동)</option><option value="B"${c.mode==='B'?' selected':''}>LOW일 때 (GND 풀다운 제어)</option></select></label>
+ <button type="button" class="btn" data-sgdel="${k}">삭제</button></div>
+ <div id="sg_q${k}"></div>
+ <details class="sgdt" data-sgdt="${k}"${OPEN.has(k)?' open':''}><summary>상세 설정 (부품 값, 전압·전류)</summary>
+ <p class="note" style="margin:10px 0">포토커플러는 <b>MOCD207M</b> 값으로 고정했어요 (Vf 1.25 V, CTR 최소 100%, Vce(sat) 0.4 V, LED 최대 60 mA).</p><div class="edfs">${FL.filter(f=>!f[4]||f[4]===c.mode).map(f=>`<label class="edf"><span>${f[1]}</span><div class="iu"><input type="text" inputmode="${f[3]?'text':'decimal'}" data-sgk="${k}" data-sgf="${f[0]}" value="${f[3]?fR(c[f[0]]):c[f[0]]}"><i>${f[2]}</i></div></label>`).join('')}</div>
+ <div class="edbt" style="margin-bottom:10px"><button type="button" class="btn" data-sgall="${k}">이 부품 값을 모든 채널에</button></div>
+ <div id="sg_r${k}"></div></details></div>`).join('')||'<p class="note">채널이 없어요. 왼쪽에서 채널을 추가해 주세요.</p>'}
+function res(R,k){const c=S.ch[k],r=R.ch[k],i=feed(k),B=c.mode==='B';
+ let o=`<div class="stats">${stat('LED 전류 If',fa(r.If),r.If>1e-6?'켜짐':'꺼짐')}${stat('컬렉터 전류 Ic',fa(r.Ic),r.sat?'포화 (완전히 켜짐)':r.Ic>1e-7?'덜 켜짐':'꺼짐')}${stat('PIC 핀 전압',fv(r.Vo),`VIH ${fv(R.VIH)} · VIL ${fv(R.VIL)}`)}${stat('PIC이 읽는 값',r.logic===null?'불확정':r.logic?'1 (HIGH)':'0 (LOW)',r.sat?`포화 여유 ${r.m>=100?'100배 이상':r.m.toFixed(1)+'배'}`:'')}</div>`;
+ if(r.w.length)o+=`<ul class="mwarn" style="margin-top:12px">${r.w.map(w=>`<li>${w}</li>`).join('')}</ul>`;
+ o+=`<div class="scroll"><table class="nt"><thead><tr><th>위치</th><th>전압</th><th>부품</th><th>전류</th><th>전력</th></tr></thead><tbody>
+ <tr><td>커넥터 핀${c.pin?' '+c.pin+'번':''}</td><td>${fv(r.Vp)}</td><td>Rled ${fR(c.Rled)} Ω</td><td>${fa(r.I)}</td><td>${si(r.PR,'W')}</td></tr>
+ <tr><td>LED 애노드</td><td>${fv(r.Va)}</td><td>LED (양단 ${fv(r.Vled)})</td><td>${fa(r.If)}</td><td>${si(Math.max(0,r.Vled)*r.If,'W')}</td></tr>
+ <tr><td>LED 캐소드</td><td>${fv(r.Vk)}</td><td>${c.Rsh>0?'Rsh '+fR(c.Rsh)+' Ω':'Rsh 없음'}</td><td>${c.Rsh>0?fa(r.Ish):'—'}</td><td>${c.Rsh>0?si(r.Ish*r.Ish*c.Rsh,'W'):'—'}</td></tr>
+ <tr><td>PIC 핀 (컬렉터)</td><td>${fv(r.Vo)}</td><td>Rpu ${fR(c.Rpu)} Ω</td><td>${fa(r.Ic)}</td><td>${si(r.Ic*r.Ic*c.Rpu,'W')}</td></tr></tbody></table></div>`;
+ if(i>=0){o+=`<div class="scroll"><table class="nt sgtt"><thead><tr><th>장비 ${i+1}번 핀이</th><th>LED 전류</th><th>커넥터 핀 전압</th><th>PIC 핀 전압</th><th>PIC이 읽는 값</th></tr></thead><tbody>`;const L=[];
+  for(const s of ['H','L','Z']){const q=solve({[i]:s}).ch[k];L.push(q.logic);o+=`<tr${S.eq[i].st===s?' class="on"':''}><td>${SN[s]}${S.eq[i].st===s?' (지금)':''}</td><td>${fa(q.If)}</td><td>${fv(q.Vp)}</td><td>${fv(q.Vo)}</td><td><b class="${q.logic===null?'bad':''}">${q.logic===null?'불확정':q.logic}</b></td></tr>`}
+  o+=`</tbody></table></div><p class="note" style="margin-top:8px">${L.includes(null)?'불확정으로 읽히는 상태가 있어요. 위 경고를 확인해 주세요.':L[0]===L[1]?'HIGH와 LOW가 같은 값으로 읽혀서 이 연결로는 둘을 구분할 수 없어요.':`PIC은 장비가 <b>${L[0]===0?'HIGH':'LOW'}</b>일 때 0, <b>${L[0]===0?'LOW':'HIGH'}</b>일 때 1을 읽어요. OPEN(선이 빠졌을 때 포함)은 ${L[2]}로 읽혀서 ${L[2]===L[0]?'HIGH':'LOW'}와 구분되지 않아요.`}</p>`}
+ else o+=`<p class="note">이 채널의 커넥터 핀에 연결된 장비 신호 핀이 없어요.</p>`;
+ return o}
+function quick(R,k){const i=feed(k);if(i<0)return `<p class="sgq">이 채널의 커넥터 핀에 연결된 장비 신호 핀이 없어요.</p>`;
+ return `<p class="sgq">장비 ${i+1}번 핀이 `+['H','L','Z'].map(s=>{const q=solve({[i]:s}).ch[k],now=S.eq[i].st===s;return `<span class="${now?'on':''}">${SN[s]} → <b class="${q.logic===null?'bad':''}">${lgt(q.logic)}</b></span>`}).join('')+`</p>`}
+function hist(R){const h=S.hist,nc=S.ch.length;if(!nc)return '';const sw=Math.max(54,Math.min(90,760/Math.max(h.length,1))),L=74,lh=46,W=L+sw*h.length+16,H=nc*lh+34;let o='';
+ S.ch.forEach((c,k)=>{const y0=14+k*lh,yb=y0+lh-14,yt=y0+4,Y=v=>yb-(yb-yt)*Math.max(0,Math.min(1,v/(S.g.VDD||1)));let d='';h.forEach((s,q)=>{const v=s.v[k];if(v===undefined)return;const x=L+q*sw;d+=(d?'V':`M${x},`)+Y(v).toFixed(1)+'H'+(x+sw)});
+  o+=`<line x1="${L}" x2="${W-16}" y1="${yb}" y2="${yb}" stroke="var(--line)"/><text x="6" y="${yb-8}" style="fill:${col(k)};font-weight:700">${esc(c.name||'채널 '+(k+1))}</text>`+(d?`<path d="${d}" fill="none" stroke="${col(k)}" stroke-width="2.6" stroke-linejoin="round"/>`:'');
+  h.forEach((s,q)=>{if(s.v[k]!==undefined)o+=`<text x="${L+q*sw+sw/2}" y="${Y(s.v[k])+(s.v[k]>S.g.VDD/2?14:-5)}" text-anchor="middle" style="font:600 12px 'IBM Plex Mono',monospace;fill:var(--ink)">${lgt(s.lg[k])}</text>`})});
+ h.forEach((s,q)=>{o+=`<line x1="${L+q*sw}" x2="${L+q*sw}" y1="10" y2="${H-22}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${L+q*sw+4}" y="${H-6}" style="font-size:12px">${s.lab}</text>`});
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:${W}px;height:${H}px;max-width:none" role="img" aria-label="신호 변화 기록" class="sgh">${o}</svg>`}
+function rec(lab){const R=solve();S.hist.push({lab,v:R.ch.map(r=>r.Vo),lg:R.ch.map(r=>r.logic)});if(S.hist.length>40)S.hist.shift()}
+function refresh(){const R=solve();if(!S.hist.length)rec('처음');$('sg_sum').innerHTML=sum(R);$('sg_dia').innerHTML=dia(R);$('sg_pins').innerHTML=pins(R);S.ch.forEach((c,k)=>{const e=$('sg_r'+k);if(e)e.innerHTML=res(R,k);const q=$('sg_q'+k);if(q)q.innerHTML=quick(R,k)});const hb=$('sg_hist');hb.innerHTML=hist(R);hb.scrollLeft=1e6}
+function full(){$('out').innerHTML=`<div class="head"><div><div class="k">PIC이 지금 읽는 값</div></div></div><div class="sgsum" id="sg_sum"></div>
+ <div class="scroll sgdw" id="sg_dia"></div><p class="lg note" style="margin-top:6px">장비 핀의 <b>HIGH / LOW / OPEN</b>을 누르면 상태가 바뀌어요. 선 색은 신호마다 다르고, 점이 흐르는 선은 전류가 흐르는 길, 점선은 끊긴(OPEN) 선이에요.</p>
+ <h3 class="sub">변화 기록 (핀 상태를 바꿀 때마다 한 칸)</h3><div class="scroll" id="sg_hist"></div>
+ <h3 class="sub">장비 핀과 케이블 핀맵</h3><div class="scroll" id="sg_pins"></div>
+ <h3 class="sub">채널 (PIC 핀)</h3><div id="sg_chs">${forms()}</div>`;dirty=false;refresh()}
+function ctl(){const G=S.g;return `<div class="f"><label for="sg_n">커넥터 핀 수</label><select id="sg_n" class="sel">${[9,15,25].map(v=>`<option value="${v}"${S.n===v?' selected':''}>D-SUB ${v}핀</option>`).join('')}</select></div>
+ <div class="lab">케이블 핀맵 한 번에 바꾸기</div><div class="edbt" style="margin-bottom:14px"><button type="button" class="btn" data-sgpre="s">1:1 스트레이트</button><button type="button" class="btn" data-sgpre="x">크로스 (2↔3, 4↔6, 7↔8)</button><button type="button" class="btn" data-sgpre="m">좌우 반전</button></div>
+ <div class="edbt" style="margin-bottom:14px"><button type="button" class="btn pri" id="sg_add">채널 추가</button><button type="button" class="btn" id="sg_hc">변화 기록 지우기</button></div>
+ <details class="sgdt" style="margin-bottom:14px"><summary>상세 설정 (전압, 판정 기준)</summary><div style="margin-top:12px">`+
+ field('sg_VH','장비 HIGH 전압','V',G.VH,'V')+field('sg_RH','장비 HIGH 출력 저항','R',G.RH,'Ω')+field('sg_RL','장비 LOW 출력 저항','R',G.RL,'Ω')+field('sg_VDD','PIC 쪽 전원 VDD','V',G.VDD,'V')+
+ `<div class="f"><label for="sg_inl">PIC 입력 판정 기준</label><select id="sg_inl" class="sel"><option value="ttl"${G.inl==='ttl'?' selected':''}>TTL 입력 (VIH 2.0 V / VIL 0.8 V)</option><option value="st"${G.inl==='st'?' selected':''}>슈미트 트리거 (0.8·VDD / 0.2·VDD)</option><option value="c"${G.inl==='c'?' selected':''}>직접 입력</option></select></div><div id="sg_cth"${G.inl==='c'?'':' hidden'}>`+field('sg_VIH','VIH (이 이상이면 1)','V',G.VIH,'V')+field('sg_VIL','VIL (이 이하면 0)','V',G.VIL,'V')+`</div></div></details>`}
+function mount(){if(!$('sg_VH'))return;const G=S.g,rd=(id,k,min)=>{const v=g(id);if(isFinite(v)&&v>=min)G[k]=v};rd('sg_VH','VH',0);rd('sg_RH','RH',0);rd('sg_RL','RL',0);rd('sg_VDD','VDD',.1);rd('sg_VIH','VIH',0);rd('sg_VIL','VIL',0);G.inl=$('sg_inl').value;$('sg_cth').hidden=G.inl!=='c';
+ const n=+$('sg_n').value;if(n!==S.n){resize(n);dirty=true}save();if(dirty||!$('sg_dia'))full();else refresh()}
+const on=()=>cur==='sig';
+function setEq(i,s){if(S.eq[i].st===s)return;S.eq[i].st=s;save();rec(`${i+1}번 ${SN[s]}`);refresh()}
+$('out').addEventListener('click',e=>{if(!on())return;const t=e.target,q=a=>t.closest(`[data-${a}]`);let b;
+ if(b=q('sgcyc')){const i=+b.dataset.sgcyc,s=S.eq[i].st;if(s!=='G')setEq(i,s==='H'?'L':s==='L'?'Z':'H');return}
+ if(b=q('sgeq')){setEq(+b.dataset.sgeq,b.dataset.st);return}
+ if(b=q('sgbg')){const j=+b.dataset.sgbg;S.bg[j]=!S.bg[j];save();full();return}
+ if(b=q('sgsel')){const el=$('sg_c'+b.dataset.sgsel);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(b=q('sgdel')){S.ch.splice(+b.dataset.sgdel,1);S.hist=[];OPEN.clear();save();full();return}
+ if(b=q('sgall')){const c=S.ch[+b.dataset.sgall];S.ch.forEach(d=>{for(const f of FL)d[f[0]]=c[f[0]]});save();full();return}});
+$('out').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sgdt!==undefined){d.open?OPEN.add(+d.dataset.sgdt):OPEN.delete(+d.dataset.sgdt)}},true);
+$('out').addEventListener('change',e=>{if(!on())return;const t=e.target;
+ if(t.dataset.sgmap!==undefined){S.map[+t.dataset.sgmap]=+t.value;save();rec(`${+t.dataset.sgmap+1}번 → ${+t.value?t.value+'번':'끊음'}`);refresh();return}
+ if(t.dataset.sgs){const c=S.ch[+t.dataset.sgk],f=t.dataset.sgs;if(f==='mode')c.mode=t.value;else c[f]=+t.value;save();const y=scrollY;full();scrollTo(0,y)}});
+$('out').addEventListener('input',e=>{if(!on())return;const t=e.target,f=t.dataset.sgf;if(!f)return;const c=S.ch[+t.dataset.sgk];
+ if(f==='name')c.name=t.value;else{const d=FL.find(x=>x[0]===f),v=d[3]?pR(t.value):parseFloat(t.value);if(!isFinite(v)||v<0){t.closest('.iu').style.borderColor='var(--warn)';return}t.closest('.iu').style.borderColor='';c[f]=v}save();refresh()});
+document.addEventListener('click',e=>{const t=e.target;if(t.dataset&&t.dataset.reset==='sig'){S=def();save();dirty=true;DEF.sig=ctl()+`<button class="btn" type="button" data-reset="sig">기본값으로</button>`;return}
+ if(!on())return;
+ if(t.id==='sg_add'){const used=new Set(S.ch.map(c=>c.pin));let p=0;for(let j=1;j<=S.n;j++)if(!used.has(j)&&!S.bg[j-1]){p=j;break}S.ch.push(newCh('RA'+(S.ch.length+1),p,'A'));S.hist=[];save();full();const el=$('sg_c'+(S.ch.length-1));if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}
+ if(t.id==='sg_hc'){S.hist=[];refresh()}
+ if(t.dataset&&t.dataset.sgpre){const p=t.dataset.sgpre,n=S.n,X={2:3,3:2,4:6,6:4,7:8,8:7},rows=n===9?[5,4]:n===15?[8,7]:[13,12];S.map=S.map.map((_,i)=>{const a=i+1;if(p==='s')return a;if(p==='x')return n===9?(X[a]||a):a;return a<=rows[0]?rows[0]+1-a:rows[0]+rows[0]+rows[1]+1-a});save();rec(p==='s'?'1:1':p==='x'?'크로스':'반전');refresh()}});
+return {ctl,mount,solve,get S(){return S},set(o){S=o;dirty=true}}})();
+window.CCSG=SG;
+T.sig={title:'신호 경로',ct:'신호 경로 공통 설정',wide:true,ctl:SG.ctl,mount:SG.mount,run:()=>({out:'',steps:[]}),
+ explain:'<p>장비 커넥터 핀이 <b>HIGH / LOW / OPEN</b>으로 바뀔 때 PIC 핀이 <b>0인지 1인지</b>를 따라가요. 신호마다 색이 달라요.</p>',
+ steps:['장비 핀의 상태가 케이블 핀맵을 따라 보드 커넥터 핀으로 전달돼요.','<b>HIGH일 때 켜짐</b>(LED 직접 구동) 채널은 핀이 HIGH일 때, <b>LOW일 때 켜짐</b>(GND 풀다운 제어) 채널은 장비가 핀을 LOW로 당길 때 포토커플러가 켜져요.','포토커플러가 켜지면 PIC 핀이 GND로 당겨져 <b>0</b>, 꺼지면 풀업 저항 때문에 <b>1</b>로 읽혀요.','OPEN이면 전류가 흐를 길이 없어서 포토커플러가 꺼지고 PIC은 1을 읽어요.','실제 전압·전류 계산은 채널의 <b>상세 설정</b>을 펼치면 볼 수 있어요.'],
+ tips:'<p><b>GND 핀</b>이 케이블로 이어져야 신호가 전달돼요. 장비 핀 하나를 GND로, 그 핀이 닿는 보드 핀을 보드 GND로 지정해 주세요.</p><p>OPEN일 때의 값이 곧 <b>케이블이 빠졌을 때 PIC이 읽는 값</b>이에요.</p><p>부품 값(저항, CTR 등)이 맞지 않아 0/1이 애매해지면 위쪽에 빨간 안내가 떠요. 그때만 상세 설정을 열어 보면 돼요.</p>'};
+/* ===== /신호 경로 ===== */
 const host=$('ctls');
 for(const k in T){const d=document.createElement('div');d.id='c_'+k;d.innerHTML=T[k].ctl()+`<button class="btn" type="button" data-reset="${k}">기본값으로</button>`;d.hidden=true;host.appendChild(d);DEF[k]=d.innerHTML}
-function show(k){if(!T[k])k='ohm';cur=k;document.querySelector('main .grid').classList.toggle('wide',!!T[k].wide);for(const t in T)$('c_'+t).hidden=t!==k;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));$('ctlTitle').textContent=T[k].ct||T[k].title+' 값 입력';document.querySelector('main .grid').classList.toggle('edg',k==='ed');$('out').classList.remove('edfull');document.documentElement.style.overflow='';$('explain').innerHTML=T[k].explain;$('tips').innerHTML=T[k].tips;update()}
+function show(k){if(!T[k])k='ohm';cur=k;document.querySelector('main .grid').classList.toggle('wide',!!T[k].wide);for(const t in T)$('c_'+t).hidden=t!==k;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));$('ctlTitle').textContent=T[k].ct||T[k].title+' 값 입력';document.querySelector('main .grid').classList.toggle('edg',k==='ed'||k==='sig');$('out').classList.remove('edfull');document.documentElement.style.overflow='';$('explain').innerHTML=T[k].explain;$('tips').innerHTML=T[k].tips;update()}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){history.replaceState(null,'','#'+b.dataset.t);show(b.dataset.t)}});
 let mcT=0;host.addEventListener('input',e=>{if(e.target.id==='hx_file')return;if(/^hx_(pins|txt|watch)$/.test(e.target.id)){clearTimeout(mcT);mcT=setTimeout(update,700);return}if(e.target.id==='mc_code'||e.target.id==='mc_sch'){clearTimeout(mcT);mcT=setTimeout(update,e.target.id==='mc_code'?600:300);return}update()});
 host.addEventListener('keydown',e=>{const t=e.target;if(t.id==='mc_code'&&e.key==='Tab'&&!e.shiftKey){e.preventDefault();const a=t.selectionStart,b=t.selectionEnd;t.value=t.value.slice(0,a)+'    '+t.value.slice(b);t.selectionStart=t.selectionEnd=a+4;clearTimeout(mcT);mcT=setTimeout(update,600)}});
